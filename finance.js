@@ -987,8 +987,14 @@ function finAsk(pre){
   <div class="hint" style="margin:4px 0 0">Your banks: <b>${esc(bankNames(', '))}</b>. Add more in Finance → Your banks — the bank name or its link (e.g. awashbank) anywhere in the message is enough. If a message has neither, pick the bank below.</div>
   <textarea id="fa_t" style="margin-top:12px;min-height:140px" placeholder="Paste one message or your whole history. Put a blank line between messages.">${esc(pre||'')}</textarea>
   <label>Bank</label><select id="fa_b"><option value="">Auto-detect</option>${Object.keys(BANKS).map(k=>`<option value="${BANKS[k].n}">${BANKS[k].n}</option>`).join('')}</select>
-  <div class="btns" style="margin-top:14px"><button class="btn small" id="fa_c">Cancel</button><button class="btn main small" id="fa_o">Import</button></div></div>`;
+  <div class="btns" style="margin-top:14px"><button class="btn small" id="fa_c">Cancel</button><button class="btn small" id="fa_p">Paste</button><button class="btn main small" id="fa_o">Import</button></div></div>`;
   document.body.append(o);
+  o.querySelector('#fa_p').onclick=async()=>{
+    let t='';try{t=await navigator.clipboard.readText()}catch(_){flash('Paste was blocked — tap the box and choose Paste');return}
+    if(!t.trim()){flash('Nothing copied yet — copy the SMS first');return}
+    const ta=o.querySelector('#fa_t');ta.value=(ta.value.trim()?ta.value.trim()+'\n\n':'')+t.trim();
+    o.querySelector('#fa_o').click();
+  };
   o.onclick=e=>{if(e.target===o)o.remove()};
   o.querySelector('#fa_c').onclick=()=>o.remove();
   o.querySelector('#fa_o').onclick=()=>{
@@ -1041,7 +1047,7 @@ async function finClipImport(){
 }
 const SNK='norie.fin.sendname';
 function finSendWaiting(pick){
-  let name='';try{name=localStorage.getItem(SNK)||''}catch(_){}
+  let name='';try{name=localStorage.getItem(SNK)||'Norie send queue global'}catch(_){}
   if(!name||pick){
     let o=document.getElementById('finsn');if(o)o.remove();
     o=document.createElement('div');o.id='finsn';
