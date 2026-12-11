@@ -45,7 +45,7 @@ const reEsc=x=>String(x).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 /* build the active bank list from Finance → Your banks (S.fin.bk) */
 function applyBanks(){
   const bk=(typeof S!=='undefined'&&S&&S.fin&&S.fin.bk)||null;
-  const on=bk&&Array.isArray(bk.on)?bk.on:DEF_BANKS,cus=bk&&Array.isArray(bk.cus)?bk.cus:[],col=(bk&&bk.col)||{};
+  const on=[...new Set(bk&&Array.isArray(bk.on)?bk.on:DEF_BANKS)],cus=bk&&Array.isArray(bk.cus)?bk.cus:[],col=(bk&&bk.col)||{};
   for(const k in BANKS)delete BANKS[k];
   const first=['cbebirr','amole'];
   [...first.filter(k=>on.includes(k)),...on.filter(k=>!first.includes(k))].forEach(k=>{
@@ -373,12 +373,12 @@ function cardsHTML(){
     </div>`;
   }).join('');
   const add=`<button class="fbadd" data-fbadd><span>${ic('plus',20)}</span><b>Add a bank</b><small>telebirr, CBE Birr, Dashen, Zemen, M-PESA and more</small></button>`;
-  return (keys.length?cards:`<div class="empty glass">${ic('dollar',24)}<div style="margin-top:6px">No banks yet — add the ones you use.</div></div>`)+add;
+  return (keys.length?cards:`<div class="empty glass">${ic('dollar',24)}<div style="margin-top:6px">No banks yet — add the ones you use.</div></div>`)+(bankEdit||!keys.length?add:'');
 }
 const SWATCH=[['#8e3fbf','#4a1468'],['#2aa7e0','#0a7d4f'],['#f7941d','#0b2d6b'],['#1b6fd1','#062f6e'],['#e53935','#8e0000'],['#39b54a','#0b5e2a'],['#ff6a3d','#c2185b'],['#3a3a3a','#0d0d0d'],['#ffb300','#c45f00']];
 function bkGet(){const f=F();if(!f.bk||!Array.isArray(f.bk.on))f.bk={on:DEF_BANKS.slice(),cus:[],col:{},u:0};f.bk.cus=f.bk.cus||[];f.bk.col=f.bk.col||{};return f.bk}
 function bankAdd(k){
-  const f=F(),bk=bkGet();if(bk.on.includes(k))return;
+  const f=F(),bk=bkGet();bk.on=[...new Set(bk.on)];if(bk.on.includes(k)){flash((BANKS[k]?BANKS[k].n:'That bank')+' is already in your banks');return}
   bk.on.push(k);bk.u=Date.now();
   const back=f.hid.filter(t=>t.bank===k);
   if(back.length){f.hid=f.hid.filter(t=>t.bank!==k);f.tx=f.tx.concat(back).sort((a,b)=>b.ts-a.ts)}
@@ -415,6 +415,10 @@ function bankAddAsk(){
     if(e.target.id==='fbo_ok'){
       const n=o.querySelector('#fbo_n').value.trim(),kw=o.querySelector('#fbo_k').value.trim()||n;
       if(!n){o.querySelector('#fbo_n').focus();return}
+      const nl=n.toLowerCase().replace(/\s*bank$/,'').trim();
+      const same=Object.keys(CATALOG).find(x=>{const c=CATALOG[x];return c.n.toLowerCase()===nl||c.f.toLowerCase().replace(/\s*bank$/,'')===nl||c.s.test(n)||c.t.test(n)})
+        ||bk.cus.map(c=>c.k).find(x=>{const c=bk.cus.find(y=>y.k===x);return c&&c.n.toLowerCase().replace(/\s*bank$/,'')===nl});
+      if(same){if(bk.on.includes(same)){flash((BANKS[same]?BANKS[same].n:n)+' is already in your banks');return}o.remove();bankAdd(same);return}
       const k='x'+hsh(n.toLowerCase());
       bk.cus=bk.cus.filter(c=>c.k!==k);bk.cus.push({k,n,kw,c:SWATCH[col]});o.remove();bankAdd(k);
     }
@@ -782,7 +786,7 @@ function vBanks(){
   const B=banksBal();
   return `${backBtn('home','Master card')}<div class="fbhd"><div><h1>Your banks</h1><p class="sub">${B.n?'Total '+M('ETB '+ETB(B.tot)):'Tap a bank to see every transaction'}</p></div>
   <button class="fbm${bankEdit?' on':''}" data-fbedit>${bankEdit?'Done':'Manage'}</button></div>
-  ${bankEdit?'<p class="fcap" style="margin:-4px 6px 10px">Tap ✕ to remove a bank, or pick a colour for its card.</p>':''}
+  ${bankEdit?'<p class="fcap" style="margin:-4px 6px 10px">Tap ✕ to remove a bank, pick a colour, or add a bank at the bottom.</p>':''}
   <div class="fbcs">${cardsHTML()}</div>`;
 }
 function vBank(k){
