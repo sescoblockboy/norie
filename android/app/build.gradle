@@ -1,0 +1,38 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'et.norie.sms'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'et.norie.sms'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // A fixed key so every new build installs over the old one (sideloaded app, not for the Play Store).
+    signingConfigs {
+        release {
+            storeFile file('../norie-sms.keystore')
+            storePassword 'noriesms'
+            keyAlias 'norie'
+            keyPassword 'noriesms'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
