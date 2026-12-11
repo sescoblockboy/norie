@@ -321,6 +321,8 @@ a{color:var(--pink)}
 #sheet .grp{margin-top:10px;padding:0}#sheet .grow{min-height:40px;padding:7px 14px}#sheet .grow>span{font-size:14.5px}#sheet .grow select{font-size:14.5px;padding:4px}#sheet #f_notes{height:38px!important;min-height:0!important;resize:none;font-size:14px;padding:8px 10px!important}#sheet .btns{margin-top:10px}#sheet .btn.main{padding:12px}
 .cal{margin-top:6px;padding:6px 8px}.cd{max-width:26px;font-size:12px}.cal-h{margin-bottom:0}.cal-w span{padding:1px 0}.cal-f{margin-top:5px}.cal-f .chip{padding:6px 9px;font-size:12.5px}.cal-f input[type=time]{padding:5px 6px;font-size:13.5px}
 
+/* quick date chips in New task */
+.qchips{display:flex;gap:6px;overflow-x:auto;margin:8px 0 2px;scrollbar-width:none}.qchips::-webkit-scrollbar{display:none}.qchips .chip{flex:none;font-size:12.5px;padding:6px 11px}
 /* small, simple reminder pop-up */
 #toasts .toast{padding:6px 6px 6px 10px!important;border-radius:16px;max-width:420px;margin:0 auto}
 .toast .tl{gap:6px}.toast .tbel{color:var(--pink);display:grid}.toast .ttl{flex:1;min-width:0;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1190,15 +1192,18 @@ function calSetDay(ts){
   d.setHours(base.getHours(),base.getMinutes(),0,0);
   draft.manual=true;draft.due=d.getTime();calY=d.getFullYear();calM=d.getMonth();sumUpdate();calRender();
 }
+/* new tasks start on today, at the next full hour (late at night: tomorrow 9:00) */
+function defaultDue(){const d=new Date();d.setSeconds(0,0);d.setMinutes(0);d.setHours(d.getHours()+1);if(d.getHours()>=23||d.getHours()<6){if(d.getHours()>=23)d.setDate(d.getDate()+1);d.setHours(9)}return d.getTime()}
 function openSheet(t){
   editing=t;
-  draft=t?{...t,manual:true,days:(t.days||[]).slice()}:{title:'',list:curList||S.lists[0].id,due:null,repeat:'none',manual:false,days:[]};
+  draft=t?{...t,manual:true,days:(t.days||[]).slice()}:{title:'',list:curList||S.lists[0].id,due:defaultDue(),repeat:'none',manual:false,days:[]};
   const nagv=draft.nag??'';
   $('#sheet').innerHTML=`<div class="grab"></div>
   <div class="sh-top"><b>${t?'Edit task':'New task'}</b><button class="x" id="f_x">✕</button></div>
   <input id="f_title" class="big" value="${esc(draft.title)}" placeholder="What needs doing?" autocomplete="off">
   ${t?'':'<div class="hint">Try “gym tomorrow 6pm”</div>'}
   <div class="qwhen"><button type="button" class="datebtn" id="f_row" aria-expanded="false"><span class="calico"><b id="f_mo"></b><i id="f_dn"></i></span><span class="dbt"><small>Date &amp; time</small><span id="f_rl">Pick date</span></span><span class="chev">▾</span></button><button type="button" class="chip" id="f_clr">Remove</button></div>
+  ${t?'':`<div class="qchips"><button type="button" class="chip" data-qd="1h">In 1 hour</button><button type="button" class="chip" data-qd="eve">Tonight 8 PM</button><button type="button" class="chip" data-qd="tom">Tomorrow 9 AM</button><button type="button" class="chip" data-qd="none">No date</button></div>`}
   <span id="f_sum" hidden></span><span id="f_cal" hidden></span><span id="f_whenrow" hidden></span>
   <div class="cal glass" id="f_calp" hidden></div>
   <div class="card glass grp">
@@ -1215,9 +1220,14 @@ function openSheet(t){
   sumUpdate();
   NR.sheetT=performance.now();
   requestAnimationFrame(()=>{$('#sheet').classList.add('on');$('#shade').classList.add('on')});
+  if(!t)setTimeout(()=>{try{$('#f_title').focus()}catch(_){}},60);
 }
 $('#sheet').addEventListener('click',e=>{
   const T=e.target;
+  const qd=T.closest('[data-qd]');if(qd){const d=new Date(),k=qd.dataset.qd;d.setSeconds(0,0);
+    if(k==='1h'){d.setTime(Date.now()+3600000);d.setSeconds(0,0)}else if(k==='eve'){d.setHours(20,0);if(d.getTime()<Date.now())d.setDate(d.getDate()+1)}else if(k==='tom'){d.setDate(d.getDate()+1);d.setHours(9,0)}
+    draft.manual=true;draft.due=k==='none'?null:d.getTime();sumUpdate();try{calRender()}catch(_){}
+    document.querySelectorAll('[data-qd]').forEach(b=>b.classList.toggle('on',b===qd));return}
   if(T.id==='f_clr'){draft.manual=true;draft.due=null;sumUpdate();calRender();return}
   const dy=T.closest('[data-day]');if(dy){const n=+dy.dataset.day,a=draft.days=draft.days||[],i=a.indexOf(n);i>=0?a.splice(i,1):a.push(n);dy.classList.toggle('on');return}
   if(T.closest('#f_row')){calToggle();return}
@@ -1232,9 +1242,10 @@ $('#sheet').addEventListener('click',e=>{
     addToCalendar({...editing,title:$('#f_title').value.trim()||editing.title,notes:$('#f_notes').value.trim(),due:draft.due,repeat:$('#f_rep').value,days:draft.days,wk:+$('#f_wk').value||1});
   }
 });
+$('#sheet').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='f_title'){e.preventDefault();$('#f_save').click()}});
 $('#sheet').addEventListener('input',e=>{
   if(e.target.id==='f_title'&&!editing&&!draft.manual){
-    const p=parseQuick(e.target.value);draft.due=p.due;
+    const p=parseQuick(e.target.value);draft.due=p.due||defaultDue();
     if(p.repeat!=='none')$('#f_rep').value=p.repeat;
     sumUpdate();
   }
