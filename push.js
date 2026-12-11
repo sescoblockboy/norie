@@ -45,7 +45,7 @@ async function enable(){
   try{
     await subscribe();setWant(true);lastSig='';await syncJobs(true);
     flash('Push notifications on ✓');paint();return true;
-  }catch(e){flash('Couldn’t turn on push — check your internet and try again');paint();return false}
+  }catch(e){const m=String(e&&e.message||e);flash(/push_subscribe (404|400)/.test(m)?'Push isn’t set up on the server yet (database step) — almost there':/rpc/.test(m)?'Server said no ('+m.slice(-30)+') — sign out and in again, then retry':'Couldn’t turn on push: '+m.slice(0,60));paint();return false}
 }
 async function disable(){
   setWant(false);

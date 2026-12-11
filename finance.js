@@ -8,35 +8,35 @@
 /* every bank Norie knows. c = brand colours (card gradient), fg = text colour on the card.
    s = how the SMS sender looks, t = how the bank is named inside a message. Turn banks on/off in Finance → Your banks. */
 const CATALOG={
-  telebirr:{n:'telebirr',f:'telebirr · Ethio telecom',l:'T',s:/tele\s?birr|^\+?(?:251)?127$|ቴሌብር/i,t:/tele\s?birr|ethio\s*telecom|ቴሌብር/i,c:['#2aa7e0','#0a7d4f'],fg:'#fff'},
+  telebirr:{n:'telebirr',f:'telebirr · Ethio telecom',l:'T',s:/tele\s?birr|^\+?(?:251)?127$|ቴሌብር/i,t:/tele\s?birr|ethio\s*telecom|ቴሌብር/i,c:['#8ee6a8','#0f9d58'],fg:'#fff'},
   cbe:{n:'CBE',f:'Commercial Bank of Ethiopia',l:'C',s:/\bcbe\b|commercial\s*bank/i,t:/\bcbe|commercial\s*bank|combanketh/i,c:['#8e3fbf','#4a1468'],fg:'#fff'},
-  awash:{n:'Awash',f:'Awash Bank',l:'A',s:/awash/i,t:/awash/i,c:['#f7941d','#0b2d6b'],fg:'#fff'},
+  awash:{n:'Awash',f:'Awash Bank',l:'A',s:/awash/i,t:/awash/i,c:['#ffb347','#f57c00'],fg:'#fff'},
   abyssinia:{n:'Abyssinia',f:'Bank of Abyssinia',l:'B',s:/abyssinia|\bboa\b|bank\s*of\s*abyssinia/i,t:/abyssinia|\bBoA\b/i,c:['#ffd23f','#e09b00'],fg:'#2b1d00'},
-  cbebirr:{n:'CBE Birr',f:'CBE Birr wallet',l:'CB',s:/cbe\s*-?birr|^\+?(?:251)?847$/i,t:/cbe\s*-?birr/i,c:['#b16fe0','#6a1b9a'],fg:'#fff'},
-  dashen:{n:'Dashen',f:'Dashen Bank',l:'D',s:/dashen/i,t:/dashen/i,c:['#1b6fd1','#062f6e'],fg:'#fff'},
-  amole:{n:'Amole',f:'Amole (Dashen wallet)',l:'Am',s:/amole/i,t:/amole/i,c:['#ff6a3d','#c2185b'],fg:'#fff'},
-  zemen:{n:'Zemen',f:'Zemen Bank',l:'Z',s:/zemen/i,t:/zemen/i,c:['#3a3a3a','#0d0d0d'],fg:'#fff'},
-  wegagen:{n:'Wegagen',f:'Wegagen Bank',l:'W',s:/wegagen/i,t:/wegagen/i,c:['#f39a2b','#a14b00'],fg:'#fff'},
-  hibret:{n:'Hibret',f:'Hibret Bank',l:'H',s:/hibret|united\s*bank/i,t:/hibret|united\s*bank/i,c:['#e53935','#8e0000'],fg:'#fff'},
-  nib:{n:'NIB',f:'Nib International Bank',l:'N',s:/\bnib\b/i,t:/\bnib\b|nib\s*international/i,c:['#39b54a','#0b5e2a'],fg:'#fff'},
-  coop:{n:'Coopbank',f:'Cooperative Bank of Oromia',l:'Co',s:/coop|cooperative/i,t:/cooperative\s*bank|coopbank|\bcoop\b/i,c:['#2e9be6','#0b3c7d'],fg:'#fff'},
-  oromia:{n:'Oromia',f:'Oromia Bank',l:'O',s:/oromia\s*bank|^obank/i,t:/oromia\s*(?:international\s*)?bank/i,c:['#00a19a','#004d4a'],fg:'#fff'},
-  bunna:{n:'Bunna',f:'Bunna Bank',l:'Bu',s:/bunna/i,t:/bunna/i,c:['#a0673e','#4b2612'],fg:'#fff'},
-  enat:{n:'Enat',f:'Enat Bank',l:'E',s:/enat/i,t:/enat\s*bank/i,c:['#e05aa4','#8a1a5b'],fg:'#fff'},
-  berhan:{n:'Berhan',f:'Berhan Bank',l:'Be',s:/berhan/i,t:/berhan\s*bank/i,c:['#ffb300','#c45f00'],fg:'#fff'},
-  lion:{n:'Lion',f:'Lion International Bank',l:'L',s:/lion\s*bank|^lib$/i,t:/lion\s*(?:international\s*)?bank/i,c:['#d4a017','#6b4f00'],fg:'#fff'},
-  amhara:{n:'Amhara',f:'Amhara Bank',l:'AB',s:/amhara/i,t:/amhara\s*bank/i,c:['#1fa0c9','#0a4f73'],fg:'#fff'},
-  siinqee:{n:'Siinqee',f:'Siinqee Bank',l:'S',s:/siinqee/i,t:/siinqee/i,c:['#6cbf3a','#2f6b12'],fg:'#fff'},
-  zamzam:{n:'ZamZam',f:'ZamZam Bank',l:'ZZ',s:/zamzam/i,t:/zamzam/i,c:['#1aa36f','#075b3c'],fg:'#fff'},
-  hijra:{n:'Hijra',f:'Hijra Bank',l:'Hi',s:/hijra/i,t:/hijra/i,c:['#2bb673','#10563a'],fg:'#fff'},
-  global:{n:'Global',f:'Global Bank Ethiopia',l:'G',s:/global\s*bank/i,t:/global\s*bank/i,c:['#4b6cb7','#182848'],fg:'#fff'},
-  addis:{n:'Addis',f:'Addis International Bank',l:'Ad',s:/addis\s*(?:int.*)?bank/i,t:/addis\s*(?:international\s*)?bank/i,c:['#0097a7','#00474f'],fg:'#fff'},
-  ahadu:{n:'Ahadu',f:'Ahadu Bank',l:'Ah',s:/ahadu/i,t:/ahadu/i,c:['#7b61ff','#3b2a99'],fg:'#fff'},
-  gadaa:{n:'Gadaa',f:'Gadaa Bank',l:'Ga',s:/gadaa/i,t:/gadaa/i,c:['#e8732a','#7a3300'],fg:'#fff'},
-  tsehay:{n:'Tsehay',f:'Tsehay Bank',l:'Ts',s:/tsehay/i,t:/tsehay/i,c:['#ffc107','#ff6f00'],fg:'#2b1d00'},
-  shabelle:{n:'Shabelle',f:'Shabelle Bank',l:'Sh',s:/shabelle/i,t:/shabelle/i,c:['#26a69a','#00695c'],fg:'#fff'},
-  rammis:{n:'Rammis',f:'Rammis Bank',l:'R',s:/rammis/i,t:/rammis/i,c:['#5c6bc0','#283593'],fg:'#fff'},
-  mpesa:{n:'M-PESA',f:'Safaricom M-PESA',l:'M',s:/m-?pesa|safaricom/i,t:/m-?pesa|safaricom/i,c:['#4cbb17','#1b6e00'],fg:'#fff'}
+  cbebirr:{n:'CBE Birr',f:'CBE Birr wallet',l:'CB',s:/cbe\s*-?birr|^\+?(?:251)?847$/i,t:/cbe\s*-?birr/i,c:['#c084fc','#6a1b9a'],fg:'#fff'},
+  dashen:{n:'Dashen',f:'Dashen Bank',l:'D',s:/dashen/i,t:/dashen/i,c:['#3d8bfd','#0b3d91'],fg:'#fff'},
+  amole:{n:'Amole',f:'Amole (Dashen wallet)',l:'Am',s:/amole/i,t:/amole/i,c:['#ff8a65','#d84315'],fg:'#fff'},
+  zemen:{n:'Zemen',f:'Zemen Bank',l:'Z',s:/zemen/i,t:/zemen/i,c:['#ff5a5f','#b3001b'],fg:'#fff'},
+  wegagen:{n:'Wegagen',f:'Wegagen Bank',l:'W',s:/wegagen/i,t:/wegagen/i,c:['#ffa94d','#d9480f'],fg:'#fff'},
+  hibret:{n:'Hibret',f:'Hibret Bank',l:'H',s:/hibret|united\s*bank/i,t:/hibret|united\s*bank/i,c:['#4dabf7','#1864ab'],fg:'#fff'},
+  nib:{n:'NIB',f:'Nib International Bank',l:'N',s:/\bnib\b/i,t:/\bnib\b|nib\s*international/i,c:['#ffd43b','#e67700'],fg:'#3a2600'},
+  coop:{n:'Coopbank',f:'Cooperative Bank of Oromia',l:'Co',s:/coop|cooperative/i,t:/cooperative\s*bank|coopbank|\bcoop\b/i,c:['#4fc3f7','#0277bd'],fg:'#fff'},
+  oromia:{n:'Oromia',f:'Oromia Bank',l:'O',s:/oromia\s*bank|^obank/i,t:/oromia\s*(?:international\s*)?bank/i,c:['#7fd858','#1e8e3e'],fg:'#fff'},
+  bunna:{n:'Bunna',f:'Bunna Bank',l:'Bu',s:/bunna/i,t:/bunna/i,c:['#c08457','#6d3b1e'],fg:'#fff'},
+  enat:{n:'Enat',f:'Enat Bank',l:'E',s:/enat/i,t:/enat\s*bank/i,c:['#f783ac','#a61e4d'],fg:'#fff'},
+  berhan:{n:'Berhan',f:'Berhan Bank',l:'Be',s:/berhan/i,t:/berhan\s*bank/i,c:['#4c6ef5','#1c2a8a'],fg:'#fff'},
+  lion:{n:'Lion',f:'Lion International Bank',l:'L',s:/lion\s*bank|^lib$/i,t:/lion\s*(?:international\s*)?bank/i,c:['#ffcc4d','#b8860b'],fg:'#3a2600'},
+  amhara:{n:'Amhara',f:'Amhara Bank',l:'AB',s:/amhara/i,t:/amhara\s*bank/i,c:['#38d9a9','#087f5b'],fg:'#fff'},
+  siinqee:{n:'Siinqee',f:'Siinqee Bank',l:'S',s:/siinqee/i,t:/siinqee/i,c:['#94d82d','#2b8a3e'],fg:'#fff'},
+  zamzam:{n:'ZamZam',f:'ZamZam Bank',l:'ZZ',s:/zamzam/i,t:/zamzam/i,c:['#63e6be','#0b7a55'],fg:'#fff'},
+  hijra:{n:'Hijra',f:'Hijra Bank',l:'Hi',s:/hijra/i,t:/hijra/i,c:['#69db7c','#1b6e3a'],fg:'#fff'},
+  global:{n:'Global',f:'Global Bank Ethiopia',l:'G',s:/global\s*bank/i,t:/global\s*bank/i,c:['#74c0fc','#1971c2'],fg:'#fff'},
+  addis:{n:'Addis',f:'Addis International Bank',l:'Ad',s:/addis\s*(?:int.*)?bank/i,t:/addis\s*(?:international\s*)?bank/i,c:['#66d9e8','#0b7285'],fg:'#fff'},
+  ahadu:{n:'Ahadu',f:'Ahadu Bank',l:'Ah',s:/ahadu/i,t:/ahadu/i,c:['#b197fc','#5f3dc4'],fg:'#fff'},
+  gadaa:{n:'Gadaa',f:'Gadaa Bank',l:'Ga',s:/gadaa/i,t:/gadaa/i,c:['#ff922b','#a63e00'],fg:'#fff'},
+  tsehay:{n:'Tsehay',f:'Tsehay Bank',l:'Ts',s:/tsehay/i,t:/tsehay/i,c:['#ffe066','#f59f00'],fg:'#3a2600'},
+  shabelle:{n:'Shabelle',f:'Shabelle Bank',l:'Sh',s:/shabelle/i,t:/shabelle/i,c:['#3bc9db','#0b7285'],fg:'#fff'},
+  rammis:{n:'Rammis',f:'Rammis Bank',l:'R',s:/rammis/i,t:/rammis/i,c:['#9775fa','#3b2a99'],fg:'#fff'},
+  mpesa:{n:'M-PESA',f:'Safaricom M-PESA',l:'M',s:/m-?pesa|safaricom/i,t:/m-?pesa|safaricom/i,c:['#7ed957','#2e8b22'],fg:'#fff'}
 };
 const DEF_BANKS=['telebirr','cbe','awash','abyssinia'];
 const BANKS={};
@@ -134,7 +134,7 @@ function why(raw,from){
 /*PARSE_END*/
 
 /* automatic messages are accepted ONLY when the sender is CBE, 127 (telebirr) or Awash Bank — a friend's number is always rejected */
-const SENDER_OK=fr=>{fr=String(fr||'').trim();applyBanks();return !fr||Object.keys(BANKS).some(k=>BANKS[k].s.test(fr))};
+const SENDER_OK=fr=>{fr=String(fr||'').trim();applyBanks();return !fr||/^norie$/i.test(fr)||Object.keys(BANKS).some(k=>BANKS[k].s.test(fr))};
 
 /* ===== EDIT THESE TWO LINES ONCE (then upload finance.js) =====
    NORIE_CLOUD_URL : your Apps Script Web App URL (…/exec). Every user shares it, so nobody ever sees Apps Script.
@@ -148,6 +148,7 @@ const SHORTCUT_LINK_MAKE='https://www.icloud.com/shortcuts/f130f30c83f0476ab8bcc
 const READ_NAME='Norie Read Queue Global';   /* exact name of the Read Queue shortcut */
 const SHORTCUT_LINK_ONE='https://www.icloud.com/shortcuts/0e9b3407a4bc444db29dfcedb6f0147b';   /* ONE shortcut: queues a message if given one, then sends the queue */
 const SHORTCUT_LINK_SEND='https://www.icloud.com/shortcuts/2bf27151855449688d958798c1572ff2';   /* "Norie send queue global": uploads queue.txt to the account (key NOT included) */
+const SHORTCUT_LINK_EASY='';   /* iCloud link of a ready-made "Norie" shortcut (with an Import Question for the link). Empty = show the build steps. */
 const ANDROID_APK='https://github.com/sescoblockboy/norie/releases/download/android-latest/norie-sms.apk';
 const SHORTCUT_LINK_READ='https://www.icloud.com/shortcuts/f8169cda8318480f96860d342038ed58';      /* iCloud link: "Norie Read Queue" = Get File queue.txt -> Copy to Clipboard */
 /* MODE: Private = nothing leaves the phone (no cloud). Auto = the shared cloud (bank SMS + Telegram while the app is closed).
@@ -1017,14 +1018,26 @@ function setupHTML(){
      <div class="btns"><button class="btn main small" id="fin_clip">Import from clipboard</button><button class="btn small" data-fpaste>Paste an SMS</button></div>
      <div class="hint" style="margin-top:8px">Telegram reminders arrive only while Norie is open in Private mode. Use Auto for reminders while the app is closed.</div>`;
   const andr=/android/i.test(navigator.userAgent),signedA=!!(window.NorieAccount&&window.NorieAccount.signedIn()),key=getUserKey();
+  const plink=location.origin+'/api/sms?k='+encodeURIComponent(key);
+  const cp=(v,l)=>`<button class="btn small" data-fcopy="${esc(v)}">${l}</button>`;
   const iosSteps=`
+     ${SHORTCUT_LINK_EASY?`<ol class="fstl">${st_('Tap Add. When it asks for your link, tap <b>Copy my link</b> first and paste it.',`<a class="btn main small" href="${SHORTCUT_LINK_EASY}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Add Norie shortcut</a>`+cp(plink,'Copy my link'))}</ol>`:''}
+     <details class="fdl"${SHORTCUT_LINK_EASY?'':' open'}><summary>${SHORTCUT_LINK_EASY?'Or build it yourself (2 minutes)':'Build the Norie shortcut (2 minutes, once)'}</summary>
+     <div class="hint" style="margin:6px 0">No key file and no queue file to make — your link carries your key, and iPhone creates <b>norie.txt</b> by itself.</div>
      <ol class="fstl">
-       ${st_('Tap Add. Your key is copied for you.',`<a class="btn main small" id="fin_install" href="${SHORTCUT_LINK_ONE}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Add Norie shortcut</a>`)}
-       ${st_('Open <b>Norie</b> and tap ▶ once. It reads your key by itself.')}
-       ${st_('Automation → <b>Message</b> contains <b>ETB</b> → Run Immediately → run <b>Norie</b>.','<a class="btn small" href="shortcuts://" style="text-decoration:none;text-align:center">Open Shortcuts</a>')}
-       ${st_('<b>Never miss one offline:</b> the shortcut saves every bank SMS on your phone first and sends it when it can. Add these automations too (each: Run Immediately → run <b>Norie</b>):<br>• <b>Wi-Fi</b> → any network<br>• <b>Airplane Mode</b> → is turned off<br>• <b>Charger</b> → is connected<br>• <b>Time of Day</b> → 8:00, 13:00 and 20:00<br>• <b>App</b> → Safari / Telegram is opened (apps you open when you have data)')}
+       ${st_('Shortcuts → <b>+</b> → name it <b>Norie</b>. Tap ⓘ and turn on <b>Show in Share Sheet</b> (so it can receive the SMS).')}
+       ${st_('Add <b>Text</b>. In the box tap <b>Shortcut Input</b>, press return, then type <b>#####</b>.',cp('#####','Copy #####'))}
+       ${st_('Add <b>Append to Text File</b>. File path: <b>norie.txt</b>.',cp('norie.txt','Copy norie.txt'))}
+       ${st_('Add <b>Get File</b>. Path: <b>norie.txt</b>. Turn off <b>Error If Not Found</b>.')}
+       ${st_('Add <b>Get Contents of URL</b> and paste your link. Show More → Method <b>POST</b> → Request Body <b>File</b> → pick <b>File</b>.',cp(plink,'Copy my link'))}
+       ${st_('Add <b>Text</b> with just one space, then <b>Save File</b>: Ask Where <b>off</b>, path <b>norie.txt</b>, <b>Overwrite</b> on. (Empties the list once it’s sent.)')}
+       ${st_('Tap ▶ once. You should see <b>Norie: your link works ✓</b> or <b>saved ✓</b>.')}
+     </ol></details>
+     <ol class="fstl" start="1">
+       ${st_('Automation → <b>+</b> → <b>Message</b> → Message Contains <b>ETB</b> → <b>Run Immediately</b> → Run Shortcut <b>Norie</b>.','<a class="btn small" href="shortcuts://" style="text-decoration:none;text-align:center">Open Shortcuts</a>')}
+       ${st_('<b>So offline messages go up later</b>, add the same “Run Norie” automation for: <b>Wi-Fi</b> (any network), <b>Airplane Mode</b> turned off, <b>Charger</b> connected, and <b>Time of Day</b> 8:00 · 13:00 · 20:00.')}
      </ol>
-     <div class="hint" style="margin:6px 0 10px">Messages that arrive with no data wait on your phone, then go up by themselves. In Finance, <b>Send waiting SMS</b> pushes them right away. <u id="fin_copyid" style="cursor:pointer;color:var(--pink)">Copy my key</u></div>`;
+     <div class="hint" style="margin:6px 0 10px">With no data, each bank SMS waits in norie.txt on your phone and goes up the next time any of these run. <b>Send waiting SMS</b> in Finance runs it right away.</div>`;
   const androidSteps=`
      <ol class="fstl">
        ${st_('Install the free <b>Norie SMS</b> app (made for Norie, no other app needed).',`<a class="btn main small" href="${ANDROID_APK}" rel="noopener" style="text-decoration:none;text-align:center">Download for Android</a>`)}
@@ -1105,6 +1118,7 @@ $('#app').addEventListener('click',async e=>{
   const md=T.closest('[data-fmode]');if(md){setMode(md.dataset.fmode);return}
   const fos=T.closest('[data-fos]');if(fos){const w=fos.closest('.setwrap')||document;w.querySelectorAll('[data-fos]').forEach(b=>b.classList.toggle('on',b===fos));w.querySelectorAll('[data-fosb]').forEach(d=>d.style.display=d.dataset.fosb===fos.dataset.fos?'':'none');return}
   if(T.closest('[data-fsend]')){finSendWaiting();return}
+  const fcp=T.closest('[data-fcopy]');if(fcp){copy(fcp.dataset.fcopy,'Copied');return}
   if(T.id==='fin_clip'){finClipImport();return}
   if(T.id==='fin_copyurl'){copy(S.settings.gasUrl||'','URL copied');return}
   if(T.id==='fin_copyrpc'){copy(RPC_URL,'URL copied');return}

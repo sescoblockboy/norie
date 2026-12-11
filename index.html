@@ -320,6 +320,9 @@ a{color:var(--pink)}
 #sheet .big{font-size:17px!important;padding:10px 14px!important}#sheet .sh-top{margin-bottom:6px}#sheet .hint{font-size:11.5px;margin:4px 4px 0}.qwhen{margin-top:8px}.datebtn{padding:5px 12px 5px 7px;border-radius:15px;gap:10px}.calico{width:34px;height:36px;border-radius:9px}.calico b{font-size:8.5px;line-height:12px}.calico i{font-size:16px;line-height:24px}.datebtn small{font-size:10px}.datebtn #f_rl{font-size:14px}.qwhen .chip{min-height:34px;padding:0 12px;font-size:13px}
 #sheet .grp{margin-top:10px;padding:0}#sheet .grow{min-height:40px;padding:7px 14px}#sheet .grow>span{font-size:14.5px}#sheet .grow select{font-size:14.5px;padding:4px}#sheet #f_notes{height:38px!important;min-height:0!important;resize:none;font-size:14px;padding:8px 10px!important}#sheet .btns{margin-top:10px}#sheet .btn.main{padding:12px}
 .cal{margin-top:6px;padding:6px 8px}.cd{max-width:26px;font-size:12px}.cal-h{margin-bottom:0}.cal-w span{padding:1px 0}.cal-f{margin-top:5px}.cal-f .chip{padding:6px 9px;font-size:12.5px}.cal-f input[type=time]{padding:5px 6px;font-size:13.5px}
+
+/* compact: everything a bit smaller */
+#app,#bar,#fab,#sheet,#toasts,#trep .trc,.pq,.fbsheet,.fpw{zoom:.88}
 </style>
 </head>
 <body>
@@ -1170,7 +1173,7 @@ function calRender(){
   p.innerHTML=`<div class="cal-h"><button type="button" class="cn" data-cn="-1">‹</button><b>${first.toLocaleDateString([], {month:'long',year:'numeric'})}</b><button type="button" class="cn" data-cn="1">›</button></div>
   <div class="cal-w">${['S','M','T','W','T','F','S'].map(x=>`<span>${x}</span>`).join('')}</div>
   <div class="cal-g">${cells}</div>
-  <div class="cal-f"><button type="button" class="chip" data-cq="0">Today</button><button type="button" class="chip" data-cq="1">Tomorrow</button><input type="time" id="f_time" value="${pad(tv.getHours())}:${pad(tv.getMinutes())}"><button type="button" class="chip on" id="f_cdone">Done</button></div>`;
+  <div class="cal-f"><button type="button" class="chip" data-cq="0">Today</button><button type="button" class="chip" data-cq="1">Tomorrow</button><input type="time" id="f_time" value="${pad(tv.getHours())}:${pad(tv.getMinutes())}"></div>`;
 }
 function calToggle(force){
   const p=$('#f_calp'),r=$('#f_row');if(!p)return;
@@ -1570,7 +1573,7 @@ function nAskMotion(){
 }
 function syncNorie(){
   const el=$('#norie');if(!el)return;
-  const on=tab!=='draw'&&S.settings.avatar.type==='robot';
+  const on=tab!=='draw'&&tab!=='finance'&&S.settings.avatar.type==='robot';
   el.style.display=on?'block':'none';
   if(!on)$('#nbub').hidden=true;
 }
