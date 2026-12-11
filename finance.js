@@ -778,8 +778,8 @@ function vHome(){
     <div class="fmr"><span>${ic('arrowDown',13)}${hide?'•••':'+'+ETB(s.i)}</span><span>${ic('arrowUp',13)}${hide?'•••':'−'+ETB(s.o)}</span><i>this month</i></div>
     <div class="fmf"><div class="fmh">Tap to open your banks</div><div class="fmd">${Object.keys(BANKS).map(k=>`<i class="fdot b-${k}">${esc((BANKS[k].l||BANKS[k].n[0]).toUpperCase())}</i>`).join('')}</div></div>
   </div>
-  <div class="fact">${isAuto()?`<button class="chip" data-ffetch>${ic('save',14)}Fetch new SMS</button>${/android/i.test(navigator.userAgent)?'':`<button class="chip" data-fsend>${ic('send',14)}Send waiting SMS</button><button class="chip" data-fsendpick aria-label="Change shortcut">⚙︎</button>`}`:`<button class="chip" data-frun>${ic('save',14)}Import new SMS</button>`}<button class="chip" data-fpaste>${ic('save',14)}Paste SMS</button>${skipGet().length?`<button class="chip" data-fskip>Skipped (${skipGet().length})</button>`:''}</div>
-  ${empty?`<p class="fcap" style="text-align:center">No messages yet — paste your bank SMS, or <a href="#" data-fsetup>set up automatic capture</a>.</p>`:''}
+  <div class="fact">${isAuto()?`<button class="chip" data-ffetch>${ic('save',14)}Fetch new SMS</button>${/android/i.test(navigator.userAgent)?'':`<button class="chip" data-fsend>${ic('send',14)}Send waiting SMS</button><button class="chip" data-fsendpick aria-label="Change shortcut">⚙︎</button>`}`:''}<button class="chip" data-fpaste>${ic('save',14)}Paste SMS</button>${skipGet().length?`<button class="chip" data-fskip>Skipped (${skipGet().length})</button>`:''}</div>
+  ${empty?`<p class="fcap" style="text-align:center">No messages yet — <a href="#" data-fsetup>set up automatic capture</a> (2 taps), or paste a bank SMS.</p>`:''}
   <div class="fplus glass" data-fgo="advice"><div class="pl">${ic('plus',22)}</div><div><b>Smart advisor</b><small>What you can spend today &amp; what to do</small></div></div>`;
 }
 function vBanks(){
@@ -952,10 +952,13 @@ async function finPull(manual){
     const r=await gasCall({action:'smspull'});
     if(!r||r.status==='error'||!Array.isArray(r.items)){stSet('old');return 0}
     stSet('ok');
-    if(!r.items.length)return 0;
+    const allIds=r.items.map(x=>x.id),setupPing=r.items.some(x=>/^\s*Norie setup/.test(x.text||''));
+    r.items=r.items.filter(x=>!/^\s*Norie setup/.test(x.text||''));
+    if(setupPing)flash('Shortcut connected ✓');
+    if(!r.items.length){if(allIds.length)gasCall({action:'smsack',ids:allIds}).catch(()=>{});return 0}
     r.items.filter(x=>!SENDER_OK(x.from)).forEach(x=>skipAdd('Sender “'+x.from+'” is not one of your banks ('+bankNames(' / ')+') — add it in Finance → Your banks',x,0));
     const n=ingest(r.items.filter(x=>SENDER_OK(x.from))).added;
-    gasCall({action:'smsack',ids:r.items.map(x=>x.id)}).catch(()=>{});
+    gasCall({action:'smsack',ids:allIds}).catch(()=>{});
     if(n){if(tab==='finance'&&!isTyping()&&!sheetOpen())render();flash('Finance: '+n+' new transaction'+(n>1?'s':''))}
     if(r.items.length>=100)setTimeout(()=>finPull(true),700);
     return n;
@@ -1111,70 +1114,41 @@ window.finQItems=qItems;window.finQParse=qParse;window.finAdvise=advise;window.f
 /* ---------- settings: setup card ---------- */
 const _vs=vSettings;
 vSettings=function(){return _vs()+setupHTML()};
+const SEND_NAME='Norie send queue global';
 function setupHTML(){
-  const auto=isAuto(),url=(S.settings.gasUrl||'').trim(),st=stGet();
-  const badge=!auto?['Private',''] :st==='ok'?['Auto ✓','ok']:st==='old'?['Cloud update needed','no']:['Auto',''];
-  const btn=(href,label,primary)=>href?`<a class="btn ${primary?'main ':''}small" href="${esc(href)}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">${label}</a>`:'';
-  const modeBar=`<div class="fspr" style="margin:0 0 12px"><div data-fmode="private" style="cursor:pointer;${!auto?'background:var(--pink);color:#fff':''}"><b>Private</b><br><small>stays on this phone</small></div><div data-fmode="auto" style="cursor:pointer;${auto?'background:var(--pink);color:#fff':''}"><b>Auto</b><br><small>uses Norie cloud</small></div></div>`;
-  const st_=(t,b)=>`<li class="fst"><div>${t}</div>${b?`<div class="fstb">${b}</div>`:''}</li>`;
-  const priv=`
-     <p><b>Private mode.</b> Everything stays on this phone. No account, no cloud.</p>
-     <ol class="fstl">
-       ${st_('Install the three shortcuts.',btn(SHORTCUT_LINK_MAKE,'Make Queue',0)+btn(SHORTCUT_LINK_PRIVATE,'Norie Bank SMS',1)+btn(SHORTCUT_LINK_READ,'Read Queue',0))}
-       ${st_('Open <b>Make Queue</b> in Shortcuts and tap ▶ once.')}
-       ${st_('Shortcuts → <b>Automation</b> → <b>+</b> → <b>Message</b> → contains <b>ETB</b> → <b>Run Immediately</b> → <b>Run Shortcut</b> → <b>Norie Bank SMS</b>.')}
-       ${st_('Back here, tap <b>Import new SMS</b> whenever you want your latest messages.')}
-     </ol>
-     <div class="btns"><button class="btn main small" id="fin_clip">Import from clipboard</button><button class="btn small" data-fpaste>Paste an SMS</button></div>
-     <div class="hint" style="margin-top:8px">Telegram reminders arrive only while Norie is open in Private mode. Use Auto for reminders while the app is closed.</div>`;
-  const andr=/android/i.test(navigator.userAgent),signedA=!!(window.NorieAccount&&window.NorieAccount.signedIn()),key=getUserKey();
-  const plink=location.origin+'/api/sms?k='+encodeURIComponent(key);
-  const cp=(v,l)=>`<button class="btn small" data-fcopy="${esc(v)}">${l}</button>`;
-  const iosSteps=`
-     ${SHORTCUT_LINK_EASY?`<ol class="fstl">${st_('Tap Add. When it asks for your link, tap <b>Copy my link</b> first and paste it.',`<a class="btn main small" href="${SHORTCUT_LINK_EASY}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Add Norie shortcut</a>`+cp(plink,'Copy my link'))}</ol>`:''}
-     <details class="fdl"${SHORTCUT_LINK_EASY?'':' open'}><summary>${SHORTCUT_LINK_EASY?'Or build it yourself (2 minutes)':'Build the Norie shortcut (2 minutes, once)'}</summary>
-     <div class="hint" style="margin:6px 0">No key file and no queue file to make — your link carries your key, and iPhone creates <b>norie.txt</b> by itself.</div>
-     <ol class="fstl">
-       ${st_('Shortcuts → <b>+</b> → name it <b>Norie</b>. Tap ⓘ and turn on <b>Show in Share Sheet</b> (so it can receive the SMS).')}
-       ${st_('Add <b>Text</b>. In the box tap <b>Shortcut Input</b>, press return, then type <b>#####</b>.',cp('#####','Copy #####'))}
-       ${st_('Add <b>Append to Text File</b>. File path: <b>norie.txt</b>.',cp('norie.txt','Copy norie.txt'))}
-       ${st_('Add <b>Get File</b>. Path: <b>norie.txt</b>. Turn off <b>Error If Not Found</b>.')}
-       ${st_('Add <b>Get Contents of URL</b> and paste your link. Show More → Method <b>POST</b> → Request Body <b>File</b> → pick <b>File</b>.',cp(plink,'Copy my link'))}
-       ${st_('Add <b>Text</b> with just one space, then <b>Save File</b>: Ask Where <b>off</b>, path <b>norie.txt</b>, <b>Overwrite</b> on. (Empties the list once it’s sent.)')}
-       ${st_('Tap ▶ once. You should see <b>Norie: your link works ✓</b> or <b>saved ✓</b>.')}
-     </ol></details>
-     <ol class="fstl" start="1">
-       ${st_('Automation → <b>+</b> → <b>Message</b> → Message Contains <b>ETB</b> → <b>Run Immediately</b> → Run Shortcut <b>Norie</b>.','<a class="btn small" href="shortcuts://" style="text-decoration:none;text-align:center">Open Shortcuts</a>')}
-       ${st_('<b>So offline messages go up later</b>, add the same “Run Norie” automation for: <b>Wi-Fi</b> (any network), <b>Airplane Mode</b> turned off, <b>Charger</b> connected, and <b>Time of Day</b> 8:00 · 13:00 · 20:00.')}
-     </ol>
-     <div class="hint" style="margin:6px 0 10px">With no data, each bank SMS waits in norie.txt on your phone and goes up the next time any of these run. <b>Send waiting SMS</b> in Finance runs it right away.</div>`;
-  const androidSteps=`
-     <ol class="fstl">
-       ${st_('Install the free <b>Norie SMS</b> app (made for Norie, no other app needed).',`<a class="btn main small" href="${ANDROID_APK}" rel="noopener" style="text-decoration:none;text-align:center">Download for Android</a>`)}
-       ${st_(signedA?'Connect it to your account:':'Sign in first (Settings → Account), then connect:',`<a class="btn small" href="intent://setup?key=${encodeURIComponent(key)}#Intent;scheme=noriesms;package=et.norie.sms;end" style="text-decoration:none;text-align:center">Connect Norie SMS</a>`)}
-       ${st_('Tap <b>Allow reading bank SMS</b>, then <b>Don’t let battery saver stop it</b>.')}
-     </ol>
-     <div class="hint" style="margin:6px 0 10px">It catches every bank SMS the moment it arrives — even with no data — and sends it as soon as you are online. Every 15 minutes it also re-checks your inbox, so nothing is missed. <u id="fin_copyid" style="cursor:pointer;color:var(--pink)">Copy my key</u></div>`;
-  const cloud=`
-     <p><b>Auto mode.</b> Bank messages and Telegram reminders keep working when Norie is closed.</p>
-     <div class="chips fchips fseg" style="margin:0 0 8px"><button class="chip ${andr?'':'on'}" data-fos="ios">iPhone</button><button class="chip ${andr?'on':''}" data-fos="android">Android</button></div>
-     <div data-fosb="ios" style="${andr?'display:none':''}">${iosSteps}</div>
-     <div data-fosb="android" style="${andr?'':'display:none'}">${androidSteps}</div>
-     <div class="hl" style="margin:8px 0 2px"><b>Fetch new SMS automatically</b></div>
-     <select id="fin_every" class="inp" style="width:100%">${[[0,'Off — only when I tap Fetch'],[15,'Every 15 seconds'],[30,'Every 30 seconds'],[60,'Every 1 minute'],[120,'Every 2 minutes'],[300,'Every 5 minutes'],[600,'Every 10 minutes']].map(([v,n])=>`<option value="${v}"${everySec()===v?' selected':''}>${n}</option>`).join('')}</select>
-     <div class="btns"><button class="btn main small" id="fin_check">Check connection</button><button class="btn small" data-fpaste>Paste an SMS</button>${signedA?'':'<button class="btn small danger" id="fin_reset">New sync ID</button>'}</div>
-     <div class="hl" id="fin_msg">Your key is private. Never share it.</div>`;
+  const st=stGet(),signedA=!!(window.NorieAccount&&window.NorieAccount.signedIn());
+  const badge=!signedA?['Sign in','no']:st==='ok'?['Ready ✓','ok']:['Set up',''];
+  const andr=/android/i.test(navigator.userAgent),key=getUserKey();
+  const step=(n,t,d,b)=>`<div class="fss"><i>${n}</i><div><b>${t}</b>${d?`<small>${d}</small>`:''}</div>${b||''}</div>`;
+  const ios=`
+    ${step(1,'Add the shortcut','Then tap <b>Add Shortcut</b>.',`<a class="btn main small" id="fin_add" href="${SHORTCUT_LINK_SEND}" target="_blank" rel="noopener">Add</a>`)}
+    ${step(2,'Connect it','Runs it once and saves your key. Tap <b>Allow</b> if asked.',`<button class="btn main small" id="fin_conn">Connect</button>`)}
+    ${step(3,'Turn on automatic','When a message contains <b>ETB</b> → run <b>Norie send queue global</b>.',`<a class="btn small" href="shortcuts://">Open</a>`)}
+    <details class="fmore"><summary>How to do step 3 (1 minute)</summary><ol class="fhow"><li>Tap <b>Open</b>, then <b>Automation</b> at the bottom.</li><li>Tap <b>+</b> → <b>Message</b>.</li><li>Message Contains: type <b>ETB</b>. Choose <b>Run Immediately</b> → <b>Next</b>.</li><li>Tap <b>Run Shortcut</b> → pick <b>Norie send queue global</b> → <b>Done</b>.</li></ol></details>
+    <details class="fmore"><summary>Never miss an offline payment (recommended)</summary>
+      <div class="hint">Make the same automation 2 more times with these triggers, each running <b>Norie send queue global</b>: <b>Wi-Fi</b> → any network, and <b>Airplane Mode</b> → is turned off. Also add one with Message Contains <b>Birr</b>.</div></details>`;
+  const android=`
+    ${step(1,'Install Norie SMS','Free app made for Norie.',`<a class="btn main small" href="${ANDROID_APK}" rel="noopener">Get</a>`)}
+    ${step(2,'Connect it','Opens the app with your key.',`<a class="btn main small" href="intent://setup?key=${encodeURIComponent(key)}#Intent;scheme=noriesms;package=et.norie.sms;end">Connect</a>`)}
+    ${step(3,'Allow SMS','In the app: <b>Allow reading bank SMS</b>, then <b>Don’t let battery saver stop it</b>.')}`;
+  const body=!signedA?`<p>Sign in so your bank SMS reach Norie by themselves.</p><div class="btns"><button class="btn main" id="sb_in" style="width:100%">Sign in</button></div>`
+   :`<div class="chips fchips fseg" style="margin:0 0 10px"><button class="chip ${andr?'':'on'}" data-fos="ios">iPhone</button><button class="chip ${andr?'on':''}" data-fos="android">Android</button></div>
+     <div data-fosb="ios" style="${andr?'display:none':''}">${ios}</div>
+     <div data-fosb="android" style="${andr?'':'display:none'}">${android}</div>
+     <div class="btns" style="margin-top:10px"><button class="btn small" id="fin_check">Check it works</button></div>
+     <div class="hl" id="fin_msg" style="margin-top:6px">Banks: ${esc(bankNames(', '))}</div>`;
   return `<details class="glass setrow" id="finsetup">
-   <summary><b class="lb">${ic('dollar')}Finance &amp; sync mode</b><span class="stb ${badge[1]}" id="st_fin">${badge[0]}</span></summary>
-   <div class="setwrap">
-     <p>Bank messages from <b>${esc(bankNames(', '))}</b> only. Change your banks in Finance → Your banks.</p>
-     ${modeBar}
-     ${auto?cloud:priv}
-     ${finNoteHTML()}
+   <summary><b class="lb">${ic('dollar')}Finance setup</b><span class="stb ${badge[1]}" id="st_fin">${badge[0]}</span></summary>
+   <div class="setwrap">${body}
+     <details class="fmore"><summary>Money notifications</summary>${finNoteHTML()}</details>
+     ${signedA?`<details class="fmore"><summary>More options</summary>
+       <div class="hl" style="margin:8px 0 4px"><b>Check for new SMS</b></div>
+       <select id="fin_every" class="inp" style="width:100%">${[[15,'Every 15 seconds'],[60,'Every minute'],[300,'Every 5 minutes'],[0,'Only when I tap Fetch']].map(([v,n])=>`<option value="${v}"${everySec()===v?' selected':''}>${n}</option>`).join('')}</select>
+       <div class="btns"><button class="btn small" data-fpaste>Paste an SMS</button><button class="btn small" data-fsendpick>Shortcut name</button><button class="btn small" id="fin_copyid">Copy my key</button></div>
+     </details>`:''}
    </div>
   </details>`;
 }
-
 /* ---------- Telegram: find the Chat ID automatically ---------- */
 function tgEnhance(){
   const c=document.getElementById('tgc');if(!c||document.getElementById('tg_find'))return;
@@ -1231,6 +1205,14 @@ $('#app').addEventListener('click',async e=>{
   if(T.closest('[data-fsendpick]')){finSendWaiting(true);return}
   if(T.closest('[data-fsend]')){finSendWaiting();return}
   const fcp=T.closest('[data-fcopy]');if(fcp){copy(fcp.dataset.fcopy,'Copied');return}
+  if(T.id==='fin_conn'){
+    const k=getUserKey();try{await navigator.clipboard.writeText(k)}catch(_){}
+    try{localStorage.setItem(SNK,SEND_NAME)}catch(_){}
+    try{sessionStorage.setItem('finsend',String(Date.now()))}catch(_){}
+    flash('Key copied — running the shortcut…');
+    setTimeout(()=>{location.href='shortcuts://run-shortcut?name='+encodeURIComponent(SEND_NAME)+'&input=text&text='+encodeURIComponent('Norie setup ✓')},350);
+    return}
+  if(T.closest('#fin_add')){try{navigator.clipboard.writeText(getUserKey())}catch(_){}return}
   if(T.id==='fin_clip'){finClipImport();return}
   if(T.id==='fin_copyurl'){copy(S.settings.gasUrl||'','URL copied');return}
   if(T.id==='fin_copyrpc'){copy(RPC_URL,'URL copied');return}
@@ -1379,6 +1361,12 @@ css.textContent=`
 .ctips{margin:8px 0 4px;padding-left:20px;font-size:14px;line-height:1.45}.ctips li{margin:6px 0}.ctips li::marker{color:var(--pink);font-weight:800}.ctips b{color:var(--ink)}
 .ccats{display:grid;gap:8px;margin:8px 0 4px}.ccat{display:grid;grid-template-columns:1fr auto;gap:3px 8px;font-size:13px}.ccat span{display:flex;align-items:center;gap:6px}.ccat span i{width:9px;height:9px;border-radius:3px}.ccat b{font-variant-numeric:tabular-nums}
 .ccat em{grid-column:1/-1;height:6px;border-radius:6px;background:rgba(0,0,0,.06);overflow:hidden}.ccat u{display:block;height:100%;border-radius:6px}
+.fss{display:flex;align-items:center;gap:10px;padding:10px 10px;border-radius:14px;background:rgba(255,255,255,.65);margin-bottom:7px}
+.fss>i{flex:none;width:24px;height:24px;border-radius:50%;background:var(--pink);color:#fff;font-style:normal;font-weight:800;font-size:12px;display:grid;place-items:center}
+.fss>div{flex:1;min-width:0}.fss>div>b{display:block;font-size:14px}.fss small b{color:var(--ink)}.fss small{display:block;font-size:12px;color:var(--muted);line-height:1.35;margin-top:1px}
+.fss .btn{flex:none;min-width:72px;text-align:center;text-decoration:none;margin:0}
+.fhow{margin:6px 0 2px;padding-left:20px;font-size:13px;line-height:1.5}.fhow li{margin:3px 0}
+.fmore{margin-top:10px;border-radius:14px;background:rgba(255,255,255,.5);padding:8px 12px}.fmore summary{font-size:13px;font-weight:800;color:var(--muted);cursor:pointer}.fmore .hint{margin-top:6px}
 /* themed bank cards */
 .fbhd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .fbm{border:0;font:inherit;font-weight:800;font-size:13px;padding:8px 14px;border-radius:14px;background:rgba(255,255,255,.75);color:var(--pink);cursor:pointer;margin-top:6px;box-shadow:inset 0 1px 0 #fff}

@@ -298,11 +298,11 @@ function orderSettings(html){
   const cards=[...box.children].filter(n=>n.matches&&n.matches('details.setrow'));
   const key=n=>{const t=(n.querySelector('summary')||{textContent:''}).textContent;
     return /Account/.test(t)?'acct':/Profile/.test(t)?'prof':/Telegram/.test(t)?'tg':/Finance/.test(t)?'fin':/Alerts/.test(t)?'alert':/Calendar/.test(t)?'cal':/Cloud Sync/.test(t)?'cloud':/Backup/.test(t)?'bak':'x'};
-  const rank={acct:0,prof:1,tg:2,fin:3,alert:4,cal:5,cloud:6,bak:7,x:8};
+  const rank={acct:0,alert:1,fin:2,tg:3,prof:4,cal:5,cloud:6,bak:7,x:8};
   const on=signedIn();
   cards.forEach(n=>{
     const k=key(n);
-    if(k==='cloud'&&on){n.remove();return}                       /* the Apps Script URL box is not used with an account */
+    if(k==='cloud'){n.remove();return}                       /* the Apps Script URL box is not used with an account */
     if(k==='cal'){n.remove();return}
     if(k==='cal'&&on){
       const w=n.querySelector('.setwrap'),b=n.querySelector('summary .stb');
@@ -379,6 +379,8 @@ async function diag(){
 window.NorieAccount={signedIn,open:openSignIn,signOut,SENT,diag,tgSend,tgLinked,tgInfo,rpc,email:()=>(ses&&ses.email)||''};
 window.__sb={ses:()=>ses,codeSignIn,finishLogin};
 if(signedIn())setTimeout(()=>{tgInfo()},2500);
+/* Finance has no Private mode any more: a signed-in phone always uses the account cloud */
+if(signedIn()&&(S.settings.gasUrl||'').trim()!==SENT){S.settings.gasUrl=SENT;try{save()}catch(_){}}
 /* leaving the app with an unsent change: push to the account cloud right away (the old beacon only knows the Apps Script URL) */
 const _fb=flushBeacon;
 flushBeacon=function(){
