@@ -141,6 +141,7 @@ document.getElementById('app').addEventListener('click',e=>{
   const n=e.target.closest('.tnext');
   if(n){e.stopImmediatePropagation();const t=S.tasks.find(x=>x.id===n.dataset.id);if(t)openReport(t)}
 },true);
+if(tab==='today'&&!isTyping()&&!sheetOpen())render();   /* first paint happened before this file loaded */
 setInterval(()=>{if(tab==='today'&&!document.hidden&&!isTyping()&&!sheetOpen()&&!document.getElementById('trep')){const n=document.querySelector('.tnext small');if(n)render()}},60000);
 
 /* ---------- styles ---------- */
