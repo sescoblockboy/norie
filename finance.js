@@ -778,7 +778,7 @@ function vHome(){
     <div class="fmr"><span>${ic('arrowDown',13)}${hide?'•••':'+'+ETB(s.i)}</span><span>${ic('arrowUp',13)}${hide?'•••':'−'+ETB(s.o)}</span><i>this month</i></div>
     <div class="fmf"><div class="fmh">Tap to open your banks</div><div class="fmd">${Object.keys(BANKS).map(k=>`<i class="fdot b-${k}">${esc((BANKS[k].l||BANKS[k].n[0]).toUpperCase())}</i>`).join('')}</div></div>
   </div>
-  <div class="fact">${isAuto()?`<button class="chip" data-ffetch>${ic('save',14)}Fetch new SMS</button>${/android/i.test(navigator.userAgent)?'':`<button class="chip" data-fsend>${ic('send',14)}Send waiting SMS</button><button class="chip" data-fsendpick aria-label="Change shortcut">⚙︎</button>`}`:''}<button class="chip" data-fpaste>${ic('save',14)}Paste SMS</button>${skipGet().length?`<button class="chip" data-fskip>Skipped (${skipGet().length})</button>`:''}</div>
+  <div class="fact">${isAuto()?`<button class="chip" data-ffetch>${ic('save',14)}Fetch new SMS</button>${/android/i.test(navigator.userAgent)?'':`<button class="chip" data-fsend>${ic('send',14)}Send waiting SMS</button>`}`:''}<button class="chip" data-fpaste>${ic('save',14)}Paste SMS</button>${skipGet().length?`<button class="chip" data-fskip>Skipped (${skipGet().length})</button>`:''}</div>
   ${empty?`<p class="fcap" style="text-align:center">No messages yet — <a href="#" data-fsetup>set up automatic capture</a> (2 taps), or paste a bank SMS.</p>`:''}
   <div class="fplus glass" data-fgo="advice"><div class="pl">${ic('plus',22)}</div><div><b>Smart advisor</b><small>What you can spend today &amp; what to do</small></div></div>`;
 }
@@ -1049,23 +1049,8 @@ async function finClipImport(){
   finReport(ingest(items.map(x=>({...x,manual:1}))));
 }
 const SNK='norie.fin.sendname';
-function finSendWaiting(pick){
-  let name='';try{name=localStorage.getItem(SNK)||'Norie send queue global'}catch(_){}
-  if(!name||pick){
-    let o=document.getElementById('finsn');if(o)o.remove();
-    o=document.createElement('div');o.id='finsn';
-    o.style.cssText='position:fixed;inset:0;z-index:70;background:rgba(80,40,50,.35);display:grid;place-items:center;padding:20px';
-    const opts=['Norie send queue global','Norie','Norie Bank SMS'];
-    o.innerHTML=`<div class="glass fpw" style="width:min(340px,100%)"><b style="font-size:17px">Which shortcut sends your SMS?</b>
-      <div class="hint" style="margin:4px 0 10px">Pick the one you have in the Shortcuts app. Norie remembers it.</div>
-      ${opts.map(n=>`<button class="fq" style="width:100%;margin-bottom:6px" data-sn="${esc(n)}">${esc(n)}</button>`).join('')}
-      <input id="sn_c" placeholder="…or type its exact name" autocomplete="off" style="margin-top:4px">
-      <div class="btns" style="margin-top:10px"><button class="btn small" id="sn_x">Cancel</button><button class="btn main small" id="sn_ok">Use this name</button></div></div>`;
-    document.body.append(o);
-    const go=n=>{n=String(n||'').trim();if(!n)return;try{localStorage.setItem(SNK,n)}catch(_){}o.remove();finSendWaiting()};
-    o.onclick=e=>{if(e.target===o||e.target.id==='sn_x'){o.remove();return}const b=e.target.closest('[data-sn]');if(b)go(b.dataset.sn);if(e.target.id==='sn_ok')go(o.querySelector('#sn_c').value)};
-    return;
-  }
+function finSendWaiting(){
+  const name='Norie send queue global';
   try{sessionStorage.setItem('finsend',String(Date.now()))}catch(_){}
   location.href='shortcuts://run-shortcut?name='+encodeURIComponent(name);
 }
@@ -1125,8 +1110,7 @@ function setupHTML(){
     ${step(2,'Connect it','Runs it once and saves your key. Tap <b>Allow</b> if asked.',`<button class="btn main small" id="fin_conn">Connect</button>`)}
     ${step(3,'Turn on automatic','When a message contains <b>ETB</b> → run <b>Norie send queue global</b>.',`<a class="btn small" href="shortcuts://">Open</a>`)}
     <details class="fmore"><summary>How to do step 3 (1 minute)</summary><ol class="fhow"><li>Tap <b>Open</b>, then <b>Automation</b> at the bottom.</li><li>Tap <b>+</b> → <b>Message</b>.</li><li>Message Contains: type <b>ETB</b>. Choose <b>Run Immediately</b> → <b>Next</b>.</li><li>Tap <b>Run Shortcut</b> → pick <b>Norie send queue global</b> → <b>Done</b>.</li></ol></details>
-    <details class="fmore"><summary>Never miss an offline payment (recommended)</summary>
-      <div class="hint">Make the same automation 2 more times with these triggers, each running <b>Norie send queue global</b>: <b>Wi-Fi</b> → any network, and <b>Airplane Mode</b> → is turned off. Also add one with Message Contains <b>Birr</b>.</div></details>`;
+    <div class="hint" style="margin:2px 4px 0">Paid with no internet? The SMS waits on your phone — tap <b>Send waiting SMS</b> in Finance when you’re back online.</div>`;
   const android=`
     ${step(1,'Install Norie SMS','Free app made for Norie.',`<a class="btn main small" href="${ANDROID_APK}" rel="noopener">Get</a>`)}
     ${step(2,'Connect it','Opens the app with your key.',`<a class="btn main small" href="intent://setup?key=${encodeURIComponent(key)}#Intent;scheme=noriesms;package=et.norie.sms;end">Connect</a>`)}
@@ -1144,7 +1128,7 @@ function setupHTML(){
      ${signedA?`<details class="fmore"><summary>More options</summary>
        <div class="hl" style="margin:8px 0 4px"><b>Check for new SMS</b></div>
        <select id="fin_every" class="inp" style="width:100%">${[[15,'Every 15 seconds'],[60,'Every minute'],[300,'Every 5 minutes'],[0,'Only when I tap Fetch']].map(([v,n])=>`<option value="${v}"${everySec()===v?' selected':''}>${n}</option>`).join('')}</select>
-       <div class="btns"><button class="btn small" data-fpaste>Paste an SMS</button><button class="btn small" data-fsendpick>Shortcut name</button><button class="btn small" id="fin_copyid">Copy my key</button></div>
+       <div class="btns"><button class="btn small" data-fpaste>Paste an SMS</button><button class="btn small" id="fin_copyid">Copy my key</button></div>
      </details>`:''}
    </div>
   </details>`;
@@ -1202,7 +1186,6 @@ $('#app').addEventListener('click',async e=>{
   if(T.closest('[data-fpaste]')){finAsk();return}
   const md=T.closest('[data-fmode]');if(md){setMode(md.dataset.fmode);return}
   const fos=T.closest('[data-fos]');if(fos){const w=fos.closest('.setwrap')||document;w.querySelectorAll('[data-fos]').forEach(b=>b.classList.toggle('on',b===fos));w.querySelectorAll('[data-fosb]').forEach(d=>d.style.display=d.dataset.fosb===fos.dataset.fos?'':'none');return}
-  if(T.closest('[data-fsendpick]')){finSendWaiting(true);return}
   if(T.closest('[data-fsend]')){finSendWaiting();return}
   const fcp=T.closest('[data-fcopy]');if(fcp){copy(fcp.dataset.fcopy,'Copied');return}
   if(T.id==='fin_conn'){
