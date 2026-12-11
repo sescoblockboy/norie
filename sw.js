@@ -1,4 +1,4 @@
-const CACHE = 'norie-v63';
+const CACHE = 'norie-v64';
 const SHELL = ['./', './index.html', './finance.js', './cloud.js', './push.js', './tasks-clean.js', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
@@ -64,7 +64,7 @@ self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { t: 'Norie', b: e.data ? e.data.text() : '' }; }
   const title = d.t || 'Norie';
-  const real = d.id && d.id !== '__test';
+  const real = d.id && d.id !== '__test' && !String(d.id).startsWith('fin_');
   const opts = {
     body: (d.n > 1 ? 'Reminder #' + d.n + ' · ' : '') + (d.b || ''),
     tag: d.id || 'norie',
@@ -102,12 +102,12 @@ self.addEventListener('notificationclick', e => {
     return;
   }
   /* tapped the notification itself (iPhone always does this): open Norie on that task with quick buttons */
-  const url = d.id && d.id !== '__test' ? './?n=' + encodeURIComponent(d.id) + '&s=' + encodeURIComponent(d.s || '') : './';
+  const url = d.id && d.id !== '__test' && !String(d.id).startsWith('fin_') ? './?n=' + encodeURIComponent(d.id) + '&s=' + encodeURIComponent(d.s || '') : './';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     for (const c of list) {
       if ('focus' in c) { c.postMessage({ type: 'norie-open', id: d.id, s: d.s }); return c.focus(); }
     }
-    return self.clients.openWindow(url);
+    return self.clients.openWindow(String(d.id || '').startsWith('fin_') ? './?n=' + encodeURIComponent(d.id) : url);
   }));
 });
 

@@ -774,9 +774,9 @@ function vHome(){
     <div class="fmr"><span>${ic('arrowDown',13)}${hide?'•••':'+'+ETB(s.i)}</span><span>${ic('arrowUp',13)}${hide?'•••':'−'+ETB(s.o)}</span><i>this month</i></div>
     <div class="fmf"><div class="fmh">Tap to open your banks</div><div class="fmd">${Object.keys(BANKS).map(k=>`<i class="fdot b-${k}">${esc((BANKS[k].l||BANKS[k].n[0]).toUpperCase())}</i>`).join('')}</div></div>
   </div>
-  <div class="fact">${isAuto()?`<button class="chip" data-ffetch>${ic('save',14)}Fetch new SMS</button>${/android/i.test(navigator.userAgent)?'':`<button class="chip" data-fsend>${ic('send',14)}Send waiting SMS</button>`}`:`<button class="chip" data-frun>${ic('save',14)}Import new SMS</button>`}<button class="chip" data-fpaste>${ic('save',14)}Paste SMS</button>${skipGet().length?`<button class="chip" data-fskip>Skipped (${skipGet().length})</button>`:''}</div>
+  <div class="fact">${isAuto()?`<button class="chip" data-ffetch>${ic('save',14)}Fetch new SMS</button>${/android/i.test(navigator.userAgent)?'':`<button class="chip" data-fsend>${ic('send',14)}Send waiting SMS</button><button class="chip" data-fsendpick aria-label="Change shortcut">⚙︎</button>`}`:`<button class="chip" data-frun>${ic('save',14)}Import new SMS</button>`}<button class="chip" data-fpaste>${ic('save',14)}Paste SMS</button>${skipGet().length?`<button class="chip" data-fskip>Skipped (${skipGet().length})</button>`:''}</div>
   ${empty?`<p class="fcap" style="text-align:center">No messages yet — paste your bank SMS, or <a href="#" data-fsetup>set up automatic capture</a>.</p>`:''}
-  <div class="fplus glass" data-fgo="advice"><div class="pl">${ic('plus',22)}</div><div><b>Smart advisor</b><small>Forecast, subscriptions &amp; money tips</small></div></div>`;
+  <div class="fplus glass" data-fgo="advice"><div class="pl">${ic('plus',22)}</div><div><b>Smart advisor</b><small>What you can spend today &amp; what to do</small></div></div>`;
 }
 function vBanks(){
   const B=banksBal();
@@ -795,7 +795,7 @@ function vBank(k){
   <div class="chips fchips">${[['all','All'],['in','In'],['out','Out']].map(([v,n])=>`<button class="chip ${dirF===v?'on':''}" data-fdir="${v}">${n}</button>`).join('')}</div>
   ${listHTML(list)}`;
 }
-let advTab='plan';
+let advTab='coach';
 let repDay=null,weekOff=0;
 function weekBars(){
   const f=F(),t0=sod(Date.now()),te=t0-weekOff*7*DAY,a=[];
@@ -811,11 +811,94 @@ function weekBars(){
     ${items?`<div class="fsl" style="margin-top:4px">${items}</div><div class="fdt"><span>Spent</span><b class="neg">${M('−'+ETB(tot))}</b></div>`:`<p class="fcap" style="margin:8px 2px 0">Nothing spent on this day.</p>`}${xs.length?`<p class="fcap" style="margin:6px 2px 0">Not counted: ${xs.length} own transfer${xs.length>1?'s':''} (${M(ETB0(xs.reduce((a,t)=>a+t.amt,0)))}) between your banks.</p>`:''}</div>`;
   return `<div data-fswipe>${bars}${detail}</div>`;
 }
+/* ---------- Money coach: plain words, what to do today ---------- */
+const CATS=[
+  ['Food & drinks','#ff8a5b',/caf[eé]|coffee|kaldi|tomoca|restaurant|kitchen|food|burger|pizza|bakery|juice|bar\b|lounge|hotel|injera|shiro|habesha|chicken|grill|pastry/i],
+  ['Groceries & shops','#f5b83d',/super\s?market|market|shop|mart\b|store|mall|boutique|minimarket|grocery|bole|shoa|queens|fresh\s*corner/i],
+  ['Airtime & internet','#4dabf7',/air\s?time|recharge|package|data\s*(?:bundle|plan)|ethio\s*tel|safaricom|internet|wifi|mobile\s*card/i],
+  ['Transport & fuel','#845ef7',/taxi|ride|feres|zay\b|uber|yango|bus|fuel|benzine|total\b|oil\s*libya|noc\b|parking|transport|ticket/i],
+  ['Bills & rent','#e64980',/electric|\beeu\b|power|water|bill|dstv|canal|rent|school|tuition|fee\s*payment|insurance|loan|tax/i],
+  ['Health','#20c997',/pharma|hospital|clinic|medic|lab\b|dental|health/i]
+];
+function catOf(t){
+  const w=(t.who||'')+' '+(t.raw||'');
+  for(const c of CATS)if(c[2].test(w))return c[0];
+  if(/fee|charge|vat|commission/i.test(t.who||''))return 'Bank fees';
+  if(t.who&&/^[A-Za-z]+(?:\s+[A-Za-z]+){1,3}$/.test(t.who.trim()))return 'Sent to people';
+  return 'Other';
+}
+const CATC={'Bank fees':'#adb5bd','Sent to people':'#38d9a9','Other':'#ced4da'};CATS.forEach(c=>CATC[c[0]]=c[1]);
+function coach(){
+  const f=F(),A=advise(),P=planInfo(A),now=Date.now(),t0=sod(now),ms=mstart();
+  const outs=f.tx.filter(t=>t.dir==='out'&&!isX(t)),ins=f.tx.filter(t=>t.dir==='in'&&!isX(t));
+  const mOut=outs.filter(t=>t.ts>=ms),cats=new Map();
+  mOut.forEach(t=>{const c=catOf(t);cats.set(c,(cats.get(c)||0)+t.amt)});
+  const catList=[...cats].sort((a,b)=>b[1]-a[1]),catTot=catList.reduce((a,c)=>a+c[1],0);
+  const pms=new Date(new Date(ms).getFullYear(),new Date(ms).getMonth()-1,1).getTime(),dayN=new Date().getDate();
+  const prevCats=new Map();outs.filter(t=>t.ts>=pms&&t.ts<pms+dayN*DAY).forEach(t=>{const c=catOf(t);prevCats.set(c,(prevCats.get(c)||0)+t.amt)});
+  const small=mOut.filter(t=>t.amt<=200),smallSum=small.reduce((a,t)=>a+t.amt,0);
+  const avg7=outs.filter(t=>t.ts>=t0-6*DAY).reduce((a,t)=>a+t.amt,0)/7;
+  let level='good',head='You are doing well',line='Keep going like this.';
+  if(P){
+    if(P.leftToday<0){level='bad';head='You spent more than today’s plan';line=`Today went ${M(ETB0(-P.leftToday))} over. Try to spend nothing more today.`}
+    else if(A.runway!=null&&A.runway<P.daysLeft){level='warn';head='Money may run out early';line=`At this pace your money lasts ~${Math.floor(A.runway)} days, but your plan has ${P.daysLeft}.`}
+    else if(avg7>P.allow*1.15){level='warn';head='Spending a bit fast';line=`Last 7 days: ~${M(ETB0(avg7))} a day. Your plan: ${M(ETB0(P.allow))} a day.`}
+  }else if(!f.tx.length){level='info';head='Add your bank SMS to start';line='Your coach learns from your bank messages.'}
+  const tips=[];
+  if(P&&avg7>P.allow&&P.daysLeft>1)tips.push(`Spend about <b>${M(ETB0(avg7-P.allow))}</b> less per day to finish your plan on time.`);
+  const topC=catList.filter(c=>c[0]!=='Other');
+  if(topC.length&&catTot>0){const [c,v]=topC[0],pv=prevCats.get(c)||0;
+    tips.push(pv>0&&v>pv*1.2?`<b>${esc(c)}</b> is up ${Math.round((v/pv-1)*100)}% vs. last month (${M(ETB0(v))} so far).`:`Most of your money goes to <b>${esc(c)}</b>: ${Math.round(v/catTot*100)}% this month.`)}
+  if(small.length>=8)tips.push(`${small.length} small payments (under 200) add up to <b>${M(ETB0(smallSum))}</b> this month.`);
+  const fees=cats.get('Bank fees');if(fees>50)tips.push(`You paid <b>${M(ETB0(fees))}</b> in fees. Fewer, bigger transfers cost less.`);
+  if(A.mIn>0){const keep=A.mIn-A.mOut;tips.push(keep>0?`Put <b>${M(ETB0(Math.max(100,Math.round(A.mIn*.1/100)*100)))}</b> aside the day money comes in — that’s 10% of what you earn.`:`You spend ~<b>${M(ETB0(-keep))}</b> more than you earn each month. Cut your top category first.`)}
+  A.rec.filter(r=>r.next-now<4*DAY&&r.next>now-DAY).slice(0,2).forEach(r=>tips.push(`<b>${esc(r.name)}</b> usually takes ~${M(ETB0(r.amt))} around ${esc(dayLabel(r.next))}.`));
+  return{A,P,level,head,line,catList,catTot,tips:tips.slice(0,4),avg7};
+}
+function coachHTML(){
+  const C=coach(),P=C.P,A=C.A;
+  const big=P?`<div class="cbig"><small>You can still spend today</small><b class="${P.leftToday<0?'neg':''}">${M('ETB '+ETB0(Math.max(0,P.leftToday)))}</b><span>${P.leftToday<0?'Over by '+M(ETB0(-P.leftToday)):'of '+M(ETB0(P.allow))+' · '+P.daysLeft+' day'+(P.daysLeft===1?'':'s')+' left in your plan'}</span></div>`:'';
+  const facts=[
+    A.B.n?['In your banks',M('ETB '+ETB0(A.B.tot))]:null,
+    A.runway!=null?['Lasts about',Math.floor(A.runway)+' days']:null,
+    ['This month in',`<span class="pos">${M('+'+ETB0(A.got))}</span>`],
+    ['This month out',`<span class="neg">${M('−'+ETB0(A.spent))}</span>`]
+  ].filter(Boolean);
+  const bars=C.catList.slice(0,6).map(([c,v])=>`<div class="ccat"><span><i style="background:${CATC[c]||'#ccc'}"></i>${esc(c)}</span><b>${M(ETB0(v))}</b><em><u style="width:${Math.max(3,Math.round(v/C.catTot*100))}%;background:${CATC[c]||'#ccc'}"></u></em></div>`).join('');
+  return `<div class="fsub glass ccoach ${C.level}"><div class="chd"><i></i><div><b>${esc(C.head)}</b><small>${C.line}</small></div></div>${big}
+    <div class="cfacts">${facts.map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div></div>
+    ${C.tips.length?`<div class="fsub glass"><div class="fsh"><b class="lb">${ic('star',15)}What to do</b></div><ol class="ctips">${C.tips.map(t=>`<li>${t}</li>`).join('')}</ol></div>`:''}
+    ${bars?`<div class="fsub glass"><div class="fsh"><b class="lb">${ic('activity',15)}Where your money goes</b><span class="fcap" style="margin:0">this month</span></div><div class="ccats">${bars}</div></div>`:''}`;
+}
+
+/* ---------- finance notifications (sent with push, so they arrive with Norie closed) ---------- */
+const fnGet=()=>Object.assign({morning:true,evening:true,over:true,subs:true},S.settings.finNote||{});
+const atLocal=(h,m,dayAdd)=>{const d=new Date();d.setDate(d.getDate()+(dayAdd||0));d.setHours(h,m,0,0);return d.getTime()};
+window.finPushJobs=function(){
+  if(!F().tx.length)return[];
+  const n=fnGet(),now=Date.now(),tz=new Date().getTimezoneOffset(),out=[];
+  let C=null;try{C=coach()}catch(_){return[]}
+  const P=C.P,A=C.A,next=(h,m)=>{let t=atLocal(h,m,0);if(t<=now)t=atLocal(h,m,1);return t};
+  if(n.morning&&P){const at=next(8,0);out.push({id:'fin_am',stamp:at,at,nag:0,tz,title:'Today’s money plan',body:`You can spend about ETB ${ETB0(P.allow)} today. ${A.runway!=null?'Money lasts ~'+Math.floor(A.runway)+' days at this pace.':''}`,rep:null})}
+  if(n.evening){const at=next(20,0);out.push({id:'fin_pm',stamp:at,at,nag:0,tz,title:'Your day in money',body:'Tap to see what you spent today and tomorrow’s plan.',rep:null})}
+  if(n.over&&P&&P.leftToday<0){const at=now+60000,st=sod(now);out.push({id:'fin_over',stamp:st,at,nag:0,tz,title:'Over today’s plan',body:`You are ETB ${ETB0(-P.leftToday)} over today. Try to spend nothing more today.`,rep:null})}
+  if(n.subs)A.rec.filter(r=>r.next>now&&r.next-now<3*DAY).slice(0,3).forEach((r,i)=>{const d=new Date(r.next-DAY);d.setHours(9,0,0,0);const at=Math.max(now+60000,d.getTime());out.push({id:'fin_sub'+i,stamp:sod(r.next),at,nag:0,tz,title:'Payment coming up',body:`${r.name} usually takes ~ETB ${ETB0(r.amt)} around ${dayLabel(r.next)}.`,rep:null})});
+  return out;
+};
+function finNoteHTML(){
+  const n=fnGet(),row=(k,t,d)=>`<div class="grow" style="padding:8px 0;min-height:0"><span style="font-size:14px">${t}<br><small class="hint" style="margin:0">${d}</small></span><label class="sw"><input type="checkbox" data-fnote="${k}" ${n[k]?'checked':''}><i></i></label></div>`;
+  return `<div class="hl" style="margin:12px 0 4px"><b>Money notifications</b> <span class="hint">(needs Push on in Alerts)</span></div>
+    ${row('morning','Morning plan · 8:00','How much you can spend today')}${row('evening','Evening check · 20:00','A nudge to review your day')}${row('over','Over-budget warning','When today’s spending passes your plan')}${row('subs','Payment coming up','A day before a regular payment')}`;
+}
+document.addEventListener('change',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.fnote;if(!k)return;const n=fnGet();n[k]=e.target.checked;S.settings.finNote=n;save();flash(e.target.checked?'On':'Off')});
+
 function vAdvice(){
-  const A=advise(),tabs=[['plan','Plan'],['report','Report'],['subs','Subscriptions']];
+  const A=advise(),tabs=[['coach','Coach'],['plan','Plan'],['report','Report'],['subs','Bills']];
   const seg=`<div class="chips fchips fseg">${tabs.map(([k,n])=>`<button class="chip ${advTab===k?'on':''}" data-fadv="${k}">${n}</button>`).join('')}</div>`;
   let body='';
-  if(advTab==='plan'){
+  if(advTab==='coach'){
+    body=coachHTML();
+  }else if(advTab==='plan'){
     body=`${planHTML(A)}${payCardHTML(A)}`;
   }else if(advTab==='report'){
     const net=A.got-A.spent,sr=A.mIn>0?Math.round((A.mIn-A.mOut)/A.mIn*100):null;
@@ -830,7 +913,7 @@ function vAdvice(){
     const rec=A.rec.length?`<h2>Looks recurring</h2><div class="card glass">${A.rec.map((r,i)=>`<div class="frow"><div class="fm"><div class="ft">${esc(r.name)}</div><div class="fs">~ETB ${M(ETB(r.amt))} ${r.per==='week'?'weekly':'monthly'} · next ~${fmtD(r.next)}</div></div><button class="chip on" data-fadd="${i}">+ Add</button></div>`).join('')}</div>`:'';
     body=`${subCardHTML(payTot()>0?payTot():A.mIn)}${rec}`;
   }
-  return `${backBtn('home','Master card')}<h1>${ic('activity',26)}Smart advisor</h1><p class="sub">Plan · report · subscriptions</p>${seg}${body}
+  return `${backBtn('home','Master card')}<h1>${ic('activity',26)}Smart advisor</h1><p class="sub">Your money, explained simply</p>${seg}${body}
   <p class="fcap" style="margin:12px 8px 0;text-align:center">Estimates from your SMS, not financial advice.</p>`;
 }
 window.vFinance=function(){
@@ -952,9 +1035,26 @@ async function finClipImport(){
   }
   finReport(ingest(items.map(x=>({...x,manual:1}))));
 }
-function finSendWaiting(){
+const SNK='norie.fin.sendname';
+function finSendWaiting(pick){
+  let name='';try{name=localStorage.getItem(SNK)||''}catch(_){}
+  if(!name||pick){
+    let o=document.getElementById('finsn');if(o)o.remove();
+    o=document.createElement('div');o.id='finsn';
+    o.style.cssText='position:fixed;inset:0;z-index:70;background:rgba(80,40,50,.35);display:grid;place-items:center;padding:20px';
+    const opts=['Norie send queue global','Norie','Norie Bank SMS'];
+    o.innerHTML=`<div class="glass fpw" style="width:min(340px,100%)"><b style="font-size:17px">Which shortcut sends your SMS?</b>
+      <div class="hint" style="margin:4px 0 10px">Pick the one you have in the Shortcuts app. Norie remembers it.</div>
+      ${opts.map(n=>`<button class="fq" style="width:100%;margin-bottom:6px" data-sn="${esc(n)}">${esc(n)}</button>`).join('')}
+      <input id="sn_c" placeholder="…or type its exact name" autocomplete="off" style="margin-top:4px">
+      <div class="btns" style="margin-top:10px"><button class="btn small" id="sn_x">Cancel</button><button class="btn main small" id="sn_ok">Use this name</button></div></div>`;
+    document.body.append(o);
+    const go=n=>{n=String(n||'').trim();if(!n)return;try{localStorage.setItem(SNK,n)}catch(_){}o.remove();finSendWaiting()};
+    o.onclick=e=>{if(e.target===o||e.target.id==='sn_x'){o.remove();return}const b=e.target.closest('[data-sn]');if(b)go(b.dataset.sn);if(e.target.id==='sn_ok')go(o.querySelector('#sn_c').value)};
+    return;
+  }
   try{sessionStorage.setItem('finsend',String(Date.now()))}catch(_){}
-  location.href='shortcuts://run-shortcut?name='+encodeURIComponent('Norie');
+  location.href='shortcuts://run-shortcut?name='+encodeURIComponent(name);
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState!=='visible')return;
@@ -1060,6 +1160,7 @@ function setupHTML(){
      <p>Bank messages from <b>${esc(bankNames(', '))}</b> only. Change your banks in Finance → Your banks.</p>
      ${modeBar}
      ${auto?cloud:priv}
+     ${finNoteHTML()}
    </div>
   </details>`;
 }
@@ -1117,6 +1218,7 @@ $('#app').addEventListener('click',async e=>{
   if(T.closest('[data-fpaste]')){finAsk();return}
   const md=T.closest('[data-fmode]');if(md){setMode(md.dataset.fmode);return}
   const fos=T.closest('[data-fos]');if(fos){const w=fos.closest('.setwrap')||document;w.querySelectorAll('[data-fos]').forEach(b=>b.classList.toggle('on',b===fos));w.querySelectorAll('[data-fosb]').forEach(d=>d.style.display=d.dataset.fosb===fos.dataset.fos?'':'none');return}
+  if(T.closest('[data-fsendpick]')){finSendWaiting(true);return}
   if(T.closest('[data-fsend]')){finSendWaiting();return}
   const fcp=T.closest('[data-fcopy]');if(fcp){copy(fcp.dataset.fcopy,'Copied');return}
   if(T.id==='fin_clip'){finClipImport();return}
@@ -1258,6 +1360,15 @@ css.textContent=`
 .fbadge{flex:none;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font-weight:800;font-size:20px;color:#fff}
 .fci{flex:1;min-width:0}.fcn{font-weight:800;font-size:17px}.fcs{font-size:12px;color:var(--muted);margin-top:2px}
 .fcm{font-size:12.5px;font-weight:700;margin-top:6px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.fcm i{font-style:normal;font-weight:500;color:var(--muted);font-size:11px}
+.ccoach{padding:14px}.chd{display:flex;gap:10px;align-items:flex-start}.chd>i{flex:none;width:12px;height:12px;border-radius:50%;margin-top:5px;background:#2f9e6a;box-shadow:0 0 0 4px rgba(47,158,106,.15)}
+.ccoach.warn .chd>i{background:#f0a020;box-shadow:0 0 0 4px rgba(240,160,32,.18)}.ccoach.bad .chd>i{background:var(--pink);box-shadow:0 0 0 4px rgba(244,104,127,.18)}.ccoach.info .chd>i{background:var(--gold)}
+.chd b{display:block;font-size:16px}.chd small{display:block;color:var(--muted);font-size:13px;margin-top:2px;line-height:1.35}
+.cbig{margin:12px 0 4px;padding:12px;border-radius:16px;background:rgba(255,255,255,.75);text-align:center}.cbig small{display:block;font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+.cbig b{display:block;font-size:28px;letter-spacing:-.6px;margin:2px 0;font-variant-numeric:tabular-nums}.cbig span{font-size:12px;color:var(--muted)}
+.cfacts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.cfacts div{padding:8px 10px;border-radius:13px;background:rgba(255,255,255,.6)}.cfacts small{display:block;font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}.cfacts b{font-size:14px;font-variant-numeric:tabular-nums}
+.ctips{margin:8px 0 4px;padding-left:20px;font-size:14px;line-height:1.45}.ctips li{margin:6px 0}.ctips li::marker{color:var(--pink);font-weight:800}.ctips b{color:var(--ink)}
+.ccats{display:grid;gap:8px;margin:8px 0 4px}.ccat{display:grid;grid-template-columns:1fr auto;gap:3px 8px;font-size:13px}.ccat span{display:flex;align-items:center;gap:6px}.ccat span i{width:9px;height:9px;border-radius:3px}.ccat b{font-variant-numeric:tabular-nums}
+.ccat em{grid-column:1/-1;height:6px;border-radius:6px;background:rgba(0,0,0,.06);overflow:hidden}.ccat u{display:block;height:100%;border-radius:6px}
 /* themed bank cards */
 .fbhd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .fbm{border:0;font:inherit;font-weight:800;font-size:13px;padding:8px 14px;border-radius:14px;background:rgba(255,255,255,.75);color:var(--pink);cursor:pointer;margin-top:6px;box-shadow:inset 0 1px 0 #fff}

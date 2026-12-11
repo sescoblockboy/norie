@@ -75,6 +75,7 @@ function jobs(){
       body:(L?L.name+' · ':'')+dayLabel(t.due)+', '+fmtT(t.due)+(t.notes?' — '+String(t.notes).replace(/\s+/g,' ').slice(0,90):''),
       rep:rep?{r:t.repeat,d:t.days||[],w:t.wk||1}:null});
   }
+  try{if(typeof window.finPushJobs==='function')out.push(...window.finPushJobs())}catch(_){}
   return out.sort((a,b)=>a.at-b.at).slice(0,300);
 }
 let lastSig='',syncing=false,syncT=null;
@@ -151,6 +152,7 @@ if(navigator.serviceWorker){
 
 /* ---------- quick card (tapping a notification, and the iPhone way of using the buttons) ---------- */
 function quick(id){
+  if(String(id).startsWith('fin_')){tab='finance';curList=null;render();scrollTo({top:0});return}
   const t=S.tasks.find(x=>x.id===id);
   if(!t){return}
   let o=document.getElementById('pushq');if(o)o.remove();
@@ -225,19 +227,50 @@ const css=document.createElement('style');
 css.textContent=`
 .pcard{padding:12px 13px;border-radius:16px;background:rgba(255,255,255,.72);margin:0 0 12px;box-shadow:inset 0 1px 0 #fff}
 #pushq{position:fixed;inset:0;z-index:90;background:rgba(80,40,50,.35);display:grid;place-items:end center;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
-.pq{background:#fffaf3;width:min(420px,100%);padding:18px 18px 12px;border-radius:26px;animation:pqup .22s ease-out}
+.pq{background:#fffaf3;width:min(360px,100%);padding:14px 14px 8px;border-radius:22px;animation:pqup .22s ease-out}
 @keyframes pqup{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
 .pqh{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--pink)}
-.pqt{font-size:20px;font-weight:800;margin:8px 0 2px;line-height:1.25}
-.pqs{font-size:13px;color:var(--muted);margin-bottom:14px}
-.pqb{width:100%;min-height:50px;border:0;border-radius:16px;font:inherit;font-size:16px;font-weight:800;cursor:pointer;background:rgba(244,104,127,.12);color:var(--pink);display:flex;align-items:center;justify-content:center;gap:8px}
+.pqt{font-size:17px;font-weight:800;margin:6px 0 2px;line-height:1.25}
+.pqs{font-size:12.5px;color:var(--muted);margin-bottom:10px}
+.pqb{width:100%;min-height:42px;border:0;border-radius:14px;font:inherit;font-size:14.5px;font-weight:800;cursor:pointer;background:rgba(244,104,127,.12);color:var(--pink);display:flex;align-items:center;justify-content:center;gap:8px}
 .pqb.main{background:linear-gradient(135deg,#ff8fa2,var(--pink));color:#fff;box-shadow:0 8px 20px rgba(244,104,127,.35);margin-bottom:8px}
 .pqb:active{transform:scale(.98)}
 .pqr{display:flex;gap:8px}
-.pqx{width:100%;border:0;background:none;font:inherit;font-weight:700;color:var(--muted);padding:12px 0 4px;cursor:pointer}
+.nwl{list-style:none;padding:0;margin:0;display:grid;gap:8px}.nwl li{display:flex;gap:8px;font-size:14px;align-items:flex-start}.nwl .ic{color:#2f9e6a;flex:none;margin-top:2px}
+.pqx{width:100%;border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:var(--muted);padding:9px 0 3px;cursor:pointer}
 `;
 document.head.appendChild(css);
 
-window.NoriePush={enable,disable,isOn,syncJobs,takeActs,quick};
+/* ---------- after sign-in: one tap turns on everything important ---------- */
+const WK='norie.welcomed';
+function welcome(force){
+  if(!signed())return;
+  let done=false;try{done=localStorage.getItem(WK)==='1'}catch(_){}
+  if(done&&!force)return;
+  if(isOn()&&!force){try{localStorage.setItem(WK,'1')}catch(_){}return}
+  let o=document.getElementById('nwel');if(o)o.remove();
+  o=document.createElement('div');o.id='nwel';
+  o.style.cssText='position:fixed;inset:0;z-index:95;background:rgba(80,40,50,.35);display:grid;place-items:center;padding:20px';
+  const li=t=>`<li>${ic('check',14)}<span>${t}</span></li>`;
+  o.innerHTML=`<div class="glass" style="background:#fffaf3;padding:18px;width:min(360px,100%);border-radius:24px">
+    <b style="font-size:18px">You’re signed in ✓</b>
+    <div class="hint" style="margin:4px 0 10px">One tap turns on everything that matters:</div>
+    <ul class="nwl">${li('Reminders on your lock screen, even with Norie closed')}${li('Bank SMS fetched automatically')}${li('Morning money plan &amp; evening check')}${li('Warning when you spend over your plan')}</ul>
+    <div class="btns" style="margin-top:12px"><button class="btn small" id="nw_x">Later</button><button class="btn main small" id="nw_ok">Turn everything on</button></div></div>`;
+  document.body.append(o);
+  const close=()=>{try{localStorage.setItem(WK,'1')}catch(_){}o.remove()};
+  o.querySelector('#nw_x').onclick=close;
+  o.querySelector('#nw_ok').onclick=async()=>{
+    const st=S.settings;
+    st.finNote=Object.assign({morning:true,evening:true,over:true,subs:true},st.finNote||{});
+    if(!(+st.finEvery>0))st.finEvery=60;
+    if(!(+st.nag>0))st.nag=10;
+    save();close();
+    await enable();
+    render();
+  };
+}
+window.NoriePush={enable,disable,isOn,syncJobs,takeActs,quick,welcome};
+setTimeout(()=>welcome(false),3500);
 setTimeout(()=>{if(isOn()){resubDaily();syncJobs(true)}takeActs()},2500);
 })();

@@ -321,6 +321,10 @@ a{color:var(--pink)}
 #sheet .grp{margin-top:10px;padding:0}#sheet .grow{min-height:40px;padding:7px 14px}#sheet .grow>span{font-size:14.5px}#sheet .grow select{font-size:14.5px;padding:4px}#sheet #f_notes{height:38px!important;min-height:0!important;resize:none;font-size:14px;padding:8px 10px!important}#sheet .btns{margin-top:10px}#sheet .btn.main{padding:12px}
 .cal{margin-top:6px;padding:6px 8px}.cd{max-width:26px;font-size:12px}.cal-h{margin-bottom:0}.cal-w span{padding:1px 0}.cal-f{margin-top:5px}.cal-f .chip{padding:6px 9px;font-size:12.5px}.cal-f input[type=time]{padding:5px 6px;font-size:13.5px}
 
+/* small, simple reminder pop-up */
+#toasts .toast{padding:6px 6px 6px 10px!important;border-radius:16px;max-width:420px;margin:0 auto}
+.toast .tl{gap:6px}.toast .tbel{color:var(--pink);display:grid}.toast .ttl{flex:1;min-width:0;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbt{flex:none;border:0;font:inherit;font-size:12px;font-weight:800;padding:6px 10px;border-radius:10px;background:rgba(244,104,127,.12);color:var(--pink);cursor:pointer}.tbt.main{background:var(--pink);color:#fff}
 /* compact: everything a bit smaller */
 #app,#bar,#fab,#sheet,#toasts,#trep .trc,.pq,.fbsheet,.fpw{zoom:.88}
 </style>
@@ -807,8 +811,8 @@ function toast(t,{title,body}){
   dismissToast(t.id);                                   /* same task nags again -> replace, never stack */
   while(TOASTS.size>=2)dismissToast(TOASTS.keys().next().value);   /* never more than 2 on screen */
   const el=document.createElement('div');el.className='toast glass';
-  el.innerHTML=`<div class="tl"><div class="tt"><div class="th">${ic('bell',14)}<b>${esc(title)}</b></div><div class="tbody">${esc(body)}</div></div>
-  <button class="btn main small" data-a="done">Done</button><button class="btn small" data-a="10">+10m</button><button class="btn small" data-a="60">+1h</button><button class="tx" data-a="x" aria-label="Dismiss">${ic('x',13)}</button></div>`;
+  el.innerHTML=`<div class="tl"><span class="tbel">${ic('bell',13)}</span><b class="ttl">${esc(title)}</b>
+  <button class="tbt main" data-a="done">Done</button><button class="tbt" data-a="60">+1h</button><button class="tx" data-a="x" aria-label="Dismiss">${ic('x',12)}</button></div>`;
   el.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
     if(a==='done')complete(t.id); else if(a!=='x'){t.snooze=Date.now()+(+a)*60000;save();}
     dismissToast(t.id);render();};

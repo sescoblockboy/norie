@@ -137,6 +137,7 @@ async function finishLogin(session,source){
   flash('Signed in'+(ses.email?' as '+ses.email:''));
   try{await loadFromGas(true)}catch(_){}
   paintAcct();
+  setTimeout(()=>{try{window.NoriePush&&NoriePush.welcome(true)}catch(_){}},700);
 }
 const isStandalone=()=>{try{return navigator.standalone===true||matchMedia('(display-mode: standalone)').matches}catch(_){return false}};
 
@@ -302,6 +303,7 @@ function orderSettings(html){
   cards.forEach(n=>{
     const k=key(n);
     if(k==='cloud'&&on){n.remove();return}                       /* the Apps Script URL box is not used with an account */
+    if(k==='cal'){n.remove();return}
     if(k==='cal'&&on){
       const w=n.querySelector('.setwrap'),b=n.querySelector('summary .stb');
       if(b){b.id='st_cal_acct';b.className='stb';b.textContent='Not in account mode'}
