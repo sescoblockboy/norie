@@ -104,6 +104,8 @@ window.cleanTitle=cleanTitle;
 /* ---------- 3) a cleaner Today screen ---------- */
 const TDK='norie.today.done';
 let showDone=(()=>{try{return localStorage.getItem(TDK)==='1'}catch(_){return false}})();
+const TOK='norie.today.over';
+let showOver=(()=>{try{return localStorage.getItem(TOK)==='1'}catch(_){return false}})();
 const inWords=ms=>{const m=Math.round((ms-Date.now())/60000);if(m<=0)return'now';if(m<60)return'in '+m+' min';const h=Math.floor(m/60),r=m%60;return h<5&&r?`in ${h}h ${r}m`:'in '+h+'h'};
 function tRow(t,kind){
   const L=listOf(t.list),rp=isRep(t),lk=isLocked(t),title=cleanTitle(t.title);
@@ -132,10 +134,12 @@ vToday=function(){
   return `<div class="cmp tday"><div class="hdr"><div><p class="hi">${timeWord()}</p><h1>${esc(myName())}</h1><p class="sub">${date}</p></div>
   <div class="mini-av${S.settings.avatar.type==='robot'?' ph':''}" data-hello title="Norie says hi">${S.settings.avatar.type==='robot'?'':avatarHTML()}</div></div>
   <div class="tprog glass"><div class="tpt"><span>${summary}</span><b>${total?pct+'%':''}</b></div><div class="tpb"><i style="width:${pct}%"></i></div>${nextCard}</div>
-  ${any?`${sec('over','Overdue',over,'over')}${sec('today','Today',today,'today')}${sec('inbox','Anytime',inbox,'inbox')}${doneSec}`
+  ${any?`${over.length?`<section class="tsec over"><button class="tsh tdt" data-tover><b>Overdue</b><span>${over.length}</span><em>${showOver?'Hide':'Show'}</em></button>${showOver?`<div class="card glass tcard">${over.map(x=>tRow(x,'over')).join('')}</div>`:''}</section>`:''}${sec('today','Today',today,'today')}${sec('inbox','Anytime',inbox,'inbox')}${doneSec}`
    :`<div class="empty glass tempty">${ic('circlecheck',30)}<b>You're all caught up</b><span>Tap + to plan something.</span></div>`}</div>`;
 };
 document.getElementById('app').addEventListener('click',e=>{
+  const bo=e.target.closest('[data-tover]');
+  if(bo){e.stopImmediatePropagation();showOver=!showOver;try{localStorage.setItem(TOK,showOver?'1':'0')}catch(_){}render();return}
   const b=e.target.closest('[data-tdone]');
   if(b){e.stopImmediatePropagation();showDone=!showDone;try{localStorage.setItem(TDK,showDone?'1':'0')}catch(_){}render();return}
   const n=e.target.closest('.tnext');

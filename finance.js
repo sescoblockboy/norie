@@ -799,7 +799,7 @@ function vBank(k){
   <div class="chips fchips">${[['all','All'],['in','In'],['out','Out']].map(([v,n])=>`<button class="chip ${dirF===v?'on':''}" data-fdir="${v}">${n}</button>`).join('')}</div>
   ${listHTML(list)}`;
 }
-let advTab='coach';
+let advTab='plan';
 let repDay=null,weekOff=0;
 function weekBars(){
   const f=F(),t0=sod(Date.now()),te=t0-weekOff*7*DAY,a=[];
@@ -897,7 +897,7 @@ function finNoteHTML(){
 document.addEventListener('change',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.fnote;if(!k)return;const n=fnGet();n[k]=e.target.checked;S.settings.finNote=n;save();flash(e.target.checked?'On':'Off')});
 
 function vAdvice(){
-  const A=advise(),tabs=[['coach','Coach'],['plan','Plan'],['report','Report'],['subs','Bills']];
+  const A=advise(),tabs=[['plan','Plan'],['report','Report'],['coach','Coach'],['subs','Bills']];
   const seg=`<div class="chips fchips fseg">${tabs.map(([k,n])=>`<button class="chip ${advTab===k?'on':''}" data-fadv="${k}">${n}</button>`).join('')}</div>`;
   let body='';
   if(advTab==='coach'){
