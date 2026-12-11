@@ -374,7 +374,7 @@ async function diag(){
   try{const r=await api('/rest/v1/sms_inbox?select=id&limit=100');if(r.ok&&Array.isArray(r.json))d.pending=r.json.length}catch(_){}
   return d;
 }
-window.NorieAccount={signedIn,open:openSignIn,signOut,SENT,diag,tgSend,tgLinked,tgInfo};
+window.NorieAccount={signedIn,open:openSignIn,signOut,SENT,diag,tgSend,tgLinked,tgInfo,rpc,email:()=>(ses&&ses.email)||''};
 window.__sb={ses:()=>ses,codeSignIn,finishLogin};
 if(signedIn())setTimeout(()=>{tgInfo()},2500);
 /* leaving the app with an unsent change: push to the account cloud right away (the old beacon only knows the Apps Script URL) */

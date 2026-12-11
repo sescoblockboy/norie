@@ -5,30 +5,74 @@
 'use strict';
 
 /*PARSE_START*/
-const BANKS={
-  telebirr:{n:'telebirr',s:/tele\s?birr|^\+?(?:251)?127$/i,t:/tele\s?birr|ethio\s*telecom/i},
-  cbe:{n:'CBE',s:/\bcbe\b|commercial\s*bank/i,t:/\bcbe|commercial\s*bank|combanketh/i},
-  awash:{n:'Awash',s:/awash/i,t:/awash/i},
-  abyssinia:{n:'Abyssinia',l:'B',s:/abyssinia|\bboa\b|bank\s*of\s*abyssinia/i,t:/abyssinia|\bBoA\b/i}
+/* every bank Norie knows. c = brand colours (card gradient), fg = text colour on the card.
+   s = how the SMS sender looks, t = how the bank is named inside a message. Turn banks on/off in Finance → Your banks. */
+const CATALOG={
+  telebirr:{n:'telebirr',f:'telebirr · Ethio telecom',l:'T',s:/tele\s?birr|^\+?(?:251)?127$|ቴሌብር/i,t:/tele\s?birr|ethio\s*telecom|ቴሌብር/i,c:['#2aa7e0','#0a7d4f'],fg:'#fff'},
+  cbe:{n:'CBE',f:'Commercial Bank of Ethiopia',l:'C',s:/\bcbe\b|commercial\s*bank/i,t:/\bcbe|commercial\s*bank|combanketh/i,c:['#8e3fbf','#4a1468'],fg:'#fff'},
+  awash:{n:'Awash',f:'Awash Bank',l:'A',s:/awash/i,t:/awash/i,c:['#f7941d','#0b2d6b'],fg:'#fff'},
+  abyssinia:{n:'Abyssinia',f:'Bank of Abyssinia',l:'B',s:/abyssinia|\bboa\b|bank\s*of\s*abyssinia/i,t:/abyssinia|\bBoA\b/i,c:['#ffd23f','#e09b00'],fg:'#2b1d00'},
+  cbebirr:{n:'CBE Birr',f:'CBE Birr wallet',l:'CB',s:/cbe\s*-?birr|^\+?(?:251)?847$/i,t:/cbe\s*-?birr/i,c:['#b16fe0','#6a1b9a'],fg:'#fff'},
+  dashen:{n:'Dashen',f:'Dashen Bank',l:'D',s:/dashen/i,t:/dashen/i,c:['#1b6fd1','#062f6e'],fg:'#fff'},
+  amole:{n:'Amole',f:'Amole (Dashen wallet)',l:'Am',s:/amole/i,t:/amole/i,c:['#ff6a3d','#c2185b'],fg:'#fff'},
+  zemen:{n:'Zemen',f:'Zemen Bank',l:'Z',s:/zemen/i,t:/zemen/i,c:['#3a3a3a','#0d0d0d'],fg:'#fff'},
+  wegagen:{n:'Wegagen',f:'Wegagen Bank',l:'W',s:/wegagen/i,t:/wegagen/i,c:['#f39a2b','#a14b00'],fg:'#fff'},
+  hibret:{n:'Hibret',f:'Hibret Bank',l:'H',s:/hibret|united\s*bank/i,t:/hibret|united\s*bank/i,c:['#e53935','#8e0000'],fg:'#fff'},
+  nib:{n:'NIB',f:'Nib International Bank',l:'N',s:/\bnib\b/i,t:/\bnib\b|nib\s*international/i,c:['#39b54a','#0b5e2a'],fg:'#fff'},
+  coop:{n:'Coopbank',f:'Cooperative Bank of Oromia',l:'Co',s:/coop|cooperative/i,t:/cooperative\s*bank|coopbank|\bcoop\b/i,c:['#2e9be6','#0b3c7d'],fg:'#fff'},
+  oromia:{n:'Oromia',f:'Oromia Bank',l:'O',s:/oromia\s*bank|^obank/i,t:/oromia\s*(?:international\s*)?bank/i,c:['#00a19a','#004d4a'],fg:'#fff'},
+  bunna:{n:'Bunna',f:'Bunna Bank',l:'Bu',s:/bunna/i,t:/bunna/i,c:['#a0673e','#4b2612'],fg:'#fff'},
+  enat:{n:'Enat',f:'Enat Bank',l:'E',s:/enat/i,t:/enat\s*bank/i,c:['#e05aa4','#8a1a5b'],fg:'#fff'},
+  berhan:{n:'Berhan',f:'Berhan Bank',l:'Be',s:/berhan/i,t:/berhan\s*bank/i,c:['#ffb300','#c45f00'],fg:'#fff'},
+  lion:{n:'Lion',f:'Lion International Bank',l:'L',s:/lion\s*bank|^lib$/i,t:/lion\s*(?:international\s*)?bank/i,c:['#d4a017','#6b4f00'],fg:'#fff'},
+  amhara:{n:'Amhara',f:'Amhara Bank',l:'AB',s:/amhara/i,t:/amhara\s*bank/i,c:['#1fa0c9','#0a4f73'],fg:'#fff'},
+  siinqee:{n:'Siinqee',f:'Siinqee Bank',l:'S',s:/siinqee/i,t:/siinqee/i,c:['#6cbf3a','#2f6b12'],fg:'#fff'},
+  zamzam:{n:'ZamZam',f:'ZamZam Bank',l:'ZZ',s:/zamzam/i,t:/zamzam/i,c:['#1aa36f','#075b3c'],fg:'#fff'},
+  hijra:{n:'Hijra',f:'Hijra Bank',l:'Hi',s:/hijra/i,t:/hijra/i,c:['#2bb673','#10563a'],fg:'#fff'},
+  global:{n:'Global',f:'Global Bank Ethiopia',l:'G',s:/global\s*bank/i,t:/global\s*bank/i,c:['#4b6cb7','#182848'],fg:'#fff'},
+  addis:{n:'Addis',f:'Addis International Bank',l:'Ad',s:/addis\s*(?:int.*)?bank/i,t:/addis\s*(?:international\s*)?bank/i,c:['#0097a7','#00474f'],fg:'#fff'},
+  ahadu:{n:'Ahadu',f:'Ahadu Bank',l:'Ah',s:/ahadu/i,t:/ahadu/i,c:['#7b61ff','#3b2a99'],fg:'#fff'},
+  gadaa:{n:'Gadaa',f:'Gadaa Bank',l:'Ga',s:/gadaa/i,t:/gadaa/i,c:['#e8732a','#7a3300'],fg:'#fff'},
+  tsehay:{n:'Tsehay',f:'Tsehay Bank',l:'Ts',s:/tsehay/i,t:/tsehay/i,c:['#ffc107','#ff6f00'],fg:'#2b1d00'},
+  shabelle:{n:'Shabelle',f:'Shabelle Bank',l:'Sh',s:/shabelle/i,t:/shabelle/i,c:['#26a69a','#00695c'],fg:'#fff'},
+  rammis:{n:'Rammis',f:'Rammis Bank',l:'R',s:/rammis/i,t:/rammis/i,c:['#5c6bc0','#283593'],fg:'#fff'},
+  mpesa:{n:'M-PESA',f:'Safaricom M-PESA',l:'M',s:/m-?pesa|safaricom/i,t:/m-?pesa|safaricom/i,c:['#4cbb17','#1b6e00'],fg:'#fff'}
 };
-/* any other bank = rejected, so only CBE / Awash / telebirr ever get in */
-const OTHER=/dashen|zemen|wegagen|hibret|\bnib\b|oromia|cooperative|\bcoop\b|bunna|enat\s*bank|berhan|lion\s*bank|amhara\s*bank|siinqee|zamzam|hijra|global\s*bank|addis\s*bank|ahadu|gadaa|tsehay|shabelle|rammis|safaricom|m-?pesa/i;
+const DEF_BANKS=['telebirr','cbe','awash','abyssinia'];
+const BANKS={};
+let OTHER=/(?!)/;
+const reEsc=x=>String(x).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+/* build the active bank list from Finance → Your banks (S.fin.bk) */
+function applyBanks(){
+  const bk=(typeof S!=='undefined'&&S&&S.fin&&S.fin.bk)||null;
+  const on=bk&&Array.isArray(bk.on)?bk.on:DEF_BANKS,cus=bk&&Array.isArray(bk.cus)?bk.cus:[],col=(bk&&bk.col)||{};
+  for(const k in BANKS)delete BANKS[k];
+  const first=['cbebirr','amole'];
+  [...first.filter(k=>on.includes(k)),...on.filter(k=>!first.includes(k))].forEach(k=>{
+    if(CATALOG[k])BANKS[k]=Object.assign({},CATALOG[k]);
+    else{const c=cus.find(x=>x.k===k);if(c&&c.kw){const kws=String(c.kw).split(',').map(x=>x.trim()).filter(Boolean).map(reEsc);if(kws.length)BANKS[k]={n:c.n,f:c.n,l:(c.n||'?').slice(0,2),s:new RegExp(kws.join('|'),'i'),t:new RegExp(kws.join('|'),'i'),c:c.c||['#8a8a8a','#3d3d3d'],fg:'#fff',custom:1}}}
+    if(BANKS[k]&&col[k])BANKS[k].c=col[k];
+  });
+  const off=Object.keys(CATALOG).filter(k=>!BANKS[k]).map(k=>CATALOG[k].t.source);
+  OTHER=off.length?new RegExp(off.join('|'),'i'):/(?!)/;
+}
+applyBanks();
 const num=s=>parseFloat(String(s).replace(/,/g,''));
 function bankOf(from,text){
   const fr=String(from||'').trim(),tx=String(text||'');
   for(const k in BANKS)if(BANKS[k].s.test(fr))return k;
   if(fr&&!/^\+?\d{3,}$/.test(fr)&&OTHER.test(fr))return null;
   /* each bank's own signature wins (an Awash message can mention "Commercial Bank of Ethiopia" as the sender of the money) */
-  if(/banking with cbe|cbe\.com\.et|mbreciept/i.test(tx))return 'cbe';
-  if(/awash[_ ]?bank|awashbank|call 8980/i.test(tx))return 'awash';
-  if(/bank\s*of\s*abyssinia|bankofabyssinia|abyssiniabank|\bBoA\b/.test(tx))return 'abyssinia';
+  if(BANKS.cbe&&/banking with cbe|cbe\.com\.et|mbreciept/i.test(tx))return 'cbe';
+  if(BANKS.awash&&/awash[_ ]?bank|awashbank|call 8980/i.test(tx))return 'awash';
+  if(BANKS.abyssinia&&/bank\s*of\s*abyssinia|bankofabyssinia|abyssiniabank|\bBoA\b/.test(tx))return 'abyssinia';
   /* a bank named after "from / to / via" is the OTHER side of a transfer (telebirr -> CBE), not the bank that sent this SMS */
   const mine=k=>{const re=new RegExp(BANKS[k].t.source,'gi');let m;while((m=re.exec(tx))){if(!/\b(?:from|to|via|through|into|with)\s+(?:your\s+|my\s+|the\s+)?(?:own\s+)?$/i.test(tx.slice(Math.max(0,m.index-16),m.index)))return m.index}return -1};
-  const hasOwn=['telebirr','cbe','awash','abyssinia'].filter(k=>mine(k)>=0);
+  const hasOwn=Object.keys(BANKS).filter(k=>mine(k)>=0);
   if(hasOwn.length===1)return hasOwn[0];
-  if(!hasOwn.length&&/\bacc(?:oun)?t\s*(?:no\.?\s*)?:?\s*\d\*{2,}\d+|\b1\*{3,}\d{3,}/i.test(tx))return 'cbe';
-  if(/telebirr|ethio\s*telecom/i.test(tx)&&hasOwn.indexOf('telebirr')>=0)return 'telebirr';
-  if(!hasOwn.length&&/telebirr|ethio\s*telecom/i.test(tx))return 'telebirr';
+  if(BANKS.cbe&&!hasOwn.length&&/\bacc(?:oun)?t\s*(?:no\.?\s*)?:?\s*\d\*{2,}\d+|\b1\*{3,}\d{3,}/i.test(tx))return 'cbe';
+  if(BANKS.telebirr&&/telebirr|ethio\s*telecom/i.test(tx)&&hasOwn.indexOf('telebirr')>=0)return 'telebirr';
+  if(BANKS.telebirr&&!hasOwn.length&&/telebirr|ethio\s*telecom/i.test(tx))return 'telebirr';
   let best=null,bi=1e9;
   for(const k in BANKS){const i=tx.search(BANKS[k].t);if(i>=0&&i<bi){bi=i;best=k}}
   if(!best)return null;
@@ -40,16 +84,16 @@ function parse(raw,from){
   const txt=String(raw||'').replace(/\s+/g,' ').trim();
   if(!txt)return null;
   const bank=bankOf(from,txt);if(!bank)return null;
-  const MR=/\b(?:ETB|Birr|Br)\.?\s*([\d,]+(?:\.\d+)?)|([\d,]+\.\d{2})\s*(?:ETB|Birr)\b/gi;
+  const MR=/\b(?:ETB|Birr|Br)\.?\s*([\d,]+(?:\.\d+)?)|([\d,]+\.\d{2})\s*(?:ETB|Birr)\b|([\d,]+(?:\.\d+)?)\s*ብር/gi;
   let amt=null,bal=null;
   for(const m of txt.matchAll(MR)){
-    const v=num(m[1]||m[2]);if(!isFinite(v))continue;
+    const v=num(m[1]||m[2]||m[3]);if(!isFinite(v))continue;
     const before=txt.slice(Math.max(0,m.index-28),m.index).toLowerCase();
-    if(/balance|\bbal\b/.test(before)){if(bal==null)bal=v}else if(amt==null)amt=v;
+    if(/balance|\bbal\b|ቀሪ|ሂሳብዎ/.test(before)){if(bal==null)bal=v}else if(amt==null)amt=v;
   }
   if(bal==null){const b=txt.match(/balance[^\d]{0,25}([\d,]+(?:\.\d+)?)/i);if(b)bal=num(b[1])}
   if(amt==null)return null;
-  const IN=/credit|received|deposit|refund|cash in|salary/i,OUT=/debit|transfer|\bsent\b|paid|payment|withdraw|purchas|bought|airtime|recharge|\bbill|deduct|charge|spent/i;
+  const IN=/credit|received|deposit|refund|reversal|reversed|cash in|salary|ተቀብለዋል|ገቢ/i,OUT=/debit|transfer|\bsent\b|paid|payment|withdraw|purchas|bought|airtime|recharge|\bbill|deduct|charge|spent|cash out|ልከዋል|አስተላልፈዋል|ከፍለዋል|ወጪ/i;
   let dir=null;
   /* 1) the sentence about YOUR account: "your account ... has been debited / credited" */
   const own=txt.match(/\byour\s+(?:acc(?:oun)?t|a\/c)\b[^.]{0,70}?\b(debited|credited)\b/i);
@@ -71,10 +115,12 @@ function parse(raw,from){
   const w=txt.match(/\b(?:to|from)\s+([A-Za-z][A-Za-z0-9 .&'\-]{2,38}?)(?=\s+(?:on|at|with|ETB|Birr|Br|account|acc|Ref|Your|for|using|via)\b|[,.(]|$)/i);
   let who=w?w[1].trim():'';
   if(/^(your|the|my|a|an|account|acc)\b/i.test(who))who='';
-  const r=txt.match(/(?:ref(?:erence)?(?:\s*(?:no|number|id))?|trans(?:action)?\s*(?:id|no|number)|txn\s*id|receipt\s*no)\W{0,4}([A-Z0-9]{6,})/i);
+  const r=txt.match(/(?:ref(?:erence)?(?:\s*(?:no|number|id))?|trans(?:action)?\s*(?:id|no|number)|txn\s*id|receipt\s*no)(?:\s+is)?\W{0,4}([A-Z0-9]{6,})/i);
   let when=null;
   const d1=txt.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})(?:[ ,T]+(\d{1,2}):(\d{2}))?/);
+  const d0=txt.match(/\b(\d{4})-(\d{2})-(\d{2})(?:[ T]+(\d{1,2}):(\d{2}))?/);
   if(d1){if(+d1[2]<=12){const dt=new Date(+d1[3],+d1[2]-1,+d1[1],+(d1[4]||12),+(d1[5]||0));if(isFinite(dt))when=dt.getTime()}}
+  else if(d0){const dt=new Date(+d0[1],+d0[2]-1,+d0[3],+(d0[4]||12),+(d0[5]||0));if(isFinite(dt)&&+d0[2]<=12)when=dt.getTime()}
   else{const d2=txt.match(/\b(\d{1,2})[- ]([A-Za-z]{3})[a-z]*[- ,]+(\d{4})/);
     if(d2){const mi='jan feb mar apr may jun jul aug sep oct nov dec'.split(' ').indexOf(d2[2].toLowerCase());if(mi>=0)when=new Date(+d2[3],mi,+d2[1],12,0).getTime()}}
   return{bank,dir,amt,bal,who,ref:r?r[1]:'',when,raw:txt.slice(0,400)};
@@ -82,13 +128,13 @@ function parse(raw,from){
 function why(raw,from){
   const txt=String(raw||'').replace(/\s+/g,' ').trim();
   if(!bankOf(from,txt))return OTHER.test(txt)?'other bank':'no bank name or link';
-  if(!/(?:ETB|Birr|Br)\.?\s*[\d,]+|[\d,]+\.\d{2}\s*(?:ETB|Birr)/i.test(txt))return 'no ETB amount';
+  if(!/(?:ETB|Birr|Br)\.?\s*[\d,]+|[\d,]+\.\d{2}\s*(?:ETB|Birr)|[\d,]+\s*ብር/i.test(txt))return 'no ETB amount';
   return 'no credit/debit wording';
 }
 /*PARSE_END*/
 
 /* automatic messages are accepted ONLY when the sender is CBE, 127 (telebirr) or Awash Bank — a friend's number is always rejected */
-const SENDER_OK=fr=>{fr=String(fr||'').trim();return !fr||/tele\s?birr|^\+?(?:251)?127$|cbe|commercial\s*bank|awash|abyssinia|\bboa\b/i.test(fr)};
+const SENDER_OK=fr=>{fr=String(fr||'').trim();applyBanks();return !fr||Object.keys(BANKS).some(k=>BANKS[k].s.test(fr))};
 
 /* ===== EDIT THESE TWO LINES ONCE (then upload finance.js) =====
    NORIE_CLOUD_URL : your Apps Script Web App URL (…/exec). Every user shares it, so nobody ever sees Apps Script.
@@ -102,6 +148,7 @@ const SHORTCUT_LINK_MAKE='https://www.icloud.com/shortcuts/f130f30c83f0476ab8bcc
 const READ_NAME='Norie Read Queue Global';   /* exact name of the Read Queue shortcut */
 const SHORTCUT_LINK_ONE='https://www.icloud.com/shortcuts/0e9b3407a4bc444db29dfcedb6f0147b';   /* ONE shortcut: queues a message if given one, then sends the queue */
 const SHORTCUT_LINK_SEND='https://www.icloud.com/shortcuts/2bf27151855449688d958798c1572ff2';   /* "Norie send queue global": uploads queue.txt to the account (key NOT included) */
+const ANDROID_APK='https://github.com/sescoblockboy/norie/releases/download/android-latest/norie-sms.apk';
 const SHORTCUT_LINK_READ='https://www.icloud.com/shortcuts/f8169cda8318480f96860d342038ed58';      /* iCloud link: "Norie Read Queue" = Get File queue.txt -> Copy to Clipboard */
 /* MODE: Private = nothing leaves the phone (no cloud). Auto = the shared cloud (bank SMS + Telegram while the app is closed).
    People who already have a cloud URL stay on Auto; everybody else starts on Private. */
@@ -123,7 +170,7 @@ function setMode(m){
 }
 
 /* ---------- state ---------- */
-const F=()=>{S.fin=(S.fin&&Array.isArray(S.fin.tx))?S.fin:{tx:[],del:{}};S.fin.del=S.fin.del||{};S.fin.subs=Array.isArray(S.fin.subs)?S.fin.subs:[];S.fin.wi=Array.isArray(S.fin.wi)?S.fin.wi:[];S.fin.pay=Array.isArray(S.fin.pay)?S.fin.pay:[];S.fin.zero=S.fin.zero||{on:false,u:0};return S.fin};
+const F=()=>{S.fin=(S.fin&&Array.isArray(S.fin.tx))?S.fin:{tx:[],del:{}};S.fin.hid=Array.isArray(S.fin.hid)?S.fin.hid:[];S.fin.del=S.fin.del||{};S.fin.subs=Array.isArray(S.fin.subs)?S.fin.subs:[];S.fin.wi=Array.isArray(S.fin.wi)?S.fin.wi:[];S.fin.pay=Array.isArray(S.fin.pay)?S.fin.pay:[];S.fin.zero=S.fin.zero||{on:false,u:0};return S.fin};
 const hsh=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)};
 const ETB=v=>Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const ETB0=v=>Math.round(Number(v)).toLocaleString('en-US');
@@ -196,6 +243,11 @@ mergeStates=function(a,b){
   {const pm=new Map();[...(fb.pay||[]),...(fa.pay||[])].forEach(x=>{if(del[x.id])return;const old=pm.get(x.id);if(!old||(x.u||0)>=(old.u||0))pm.set(x.id,x)});o.fin.pay=[...pm.values()].sort((x,y)=>x.id<y.id?-1:1)}
   {const wm=new Map();[...(fb.wi||[]),...(fa.wi||[])].forEach(x=>{if(!del[x.id])wm.set(x.id,x)});o.fin.wi=[...wm.values()]}
   {const pa=fa.plan,pb=fb.plan,pl=(pa&&(!pb||(pa.u||0)>=(pb.u||0)))?pa:pb;if(pl&&pl.end>Date.now()||pl&&pl.cleared)o.fin.plan=pl}
+  {const ba=fa.bk,bb=fb.bk,bk=(ba&&(!bb||(ba.u||0)>=(bb.u||0)))?ba:bb;if(bk){o.fin.bk=bk;
+    const on=new Set(Array.isArray(bk.on)?bk.on:DEF_BANKS),hm=new Map();[...(fb.hid||[]),...(fa.hid||[])].forEach(t=>{if(!del[t.id])hm.set(t.id,t)});
+    const keep=[];o.fin.tx.forEach(t=>{if(on.has(t.bank))keep.push(t);else hm.set(t.id,t)});
+    hm.forEach((t,id)=>{if(on.has(t.bank)){keep.push(t);hm.delete(id)}});
+    o.fin.tx=keep.sort((x,y)=>y.ts-x.ts);o.fin.hid=[...hm.values()].slice(0,3000)}}
   return o;
 };
 
@@ -297,17 +349,76 @@ function listHTML(list){
   const g=new Map();list.slice(0,200).forEach(t=>{const k=sod(t.ts);if(!g.has(k))g.set(k,[]);g.get(k).push(t)});
   return [...g].map(([k,a])=>`<h2>${dayLabel(k)}</h2><div class="card glass">${a.map(rowF).join('')}</div>`).join('');
 }
-function cardsHTML(){
-  const f=F();
-  return Object.keys(BANKS).map(k=>{
-    const l=f.tx.filter(t=>t.bank===k),s=stats(l),b=latestBal(l);
-    return `<div class="fcard glass" data-fgo="${k}"><div class="fbadge b-${k}">${esc((BANKS[k].l||BANKS[k].n[0]).toUpperCase())}</div>
-    <div class="fci"><div class="fcn">${BANKS[k].n}</div><div class="fcs">${l.length} transaction${l.length===1?'':'s'}${l[0]?' · last '+dayLabel(l[0].ts):''}</div>
-    <div class="fcm"><span class="pos">${M('+'+ETB(s.i))}</span><span class="neg">${M('−'+ETB(s.o))}</span><i>this month</i></div></div>
-    <div class="fcb"><small>Balance</small><b>${b==null?'—':M(ETB(b))}</b></div></div>`;
-  }).join('');
+const bankNames=sep=>Object.keys(BANKS).map(k=>BANKS[k].n).join(sep||', ');
+/* bank colours as CSS classes (b-<key>) for badges, dots and cards */
+let _bcss='';
+function bankCSS(){
+  const t=Object.keys(BANKS).map(k=>{const b=BANKS[k];return `.b-${k}{background:linear-gradient(145deg,${b.c[0]},${b.c[1]});color:${b.fg||'#fff'}}`}).join('');
+  if(t===_bcss)return;_bcss=t;
+  let el=document.getElementById('fbankcss');if(!el){el=document.createElement('style');el.id='fbankcss';document.head.appendChild(el)}
+  el.textContent=t;
 }
-
+let bankEdit=false;
+function cardsHTML(){
+  const f=F(),keys=Object.keys(BANKS);
+  const cards=keys.map(k=>{
+    const B_=BANKS[k],l=f.tx.filter(t=>t.bank===k),s=stats(l),b=latestBal(l);
+    return `<div class="fbc" data-fgo="${bankEdit?'':k}" style="--c1:${B_.c[0]};--c2:${B_.c[1]};--fg:${B_.fg||'#fff'}">
+      <div class="fbt"><div class="fbl">${esc(String(B_.l||B_.n[0]).toUpperCase())}</div><div class="fbn"><b>${esc(B_.n)}</b><small>${esc(B_.f||'')}</small></div>
+      ${bankEdit?`<button class="fbx" data-fbrm="${k}" aria-label="Remove ${esc(B_.n)}">${ic('x',16)}</button>`:`<span class="fbch">${ic('chevL',16)}</span>`}</div>
+      <div class="fbb"><small>Balance</small><b>${b==null?'—':M('ETB '+ETB(b))}</b></div>
+      <div class="fbf"><span>${M('+'+ETB0(s.i))}</span><span>${M('−'+ETB0(s.o))}</span><i>${l.length} txn${l.length===1?'':'s'}${l[0]?' · '+esc(dayLabel(l[0].ts)):''}</i></div>
+      ${bankEdit?`<div class="fbsw">${SWATCH.map((c,i)=>`<button data-fbcol="${k}|${i}" style="background:linear-gradient(145deg,${c[0]},${c[1]})" aria-label="Colour ${i+1}"></button>`).join('')}<button class="fbrs" data-fbcol="${k}|-1">Brand</button></div>`:''}
+    </div>`;
+  }).join('');
+  const add=`<button class="fbadd" data-fbadd><span>${ic('plus',20)}</span><b>Add a bank</b><small>telebirr, CBE Birr, Dashen, Zemen, M-PESA and more</small></button>`;
+  return (keys.length?cards:`<div class="empty glass">${ic('dollar',24)}<div style="margin-top:6px">No banks yet — add the ones you use.</div></div>`)+add;
+}
+const SWATCH=[['#8e3fbf','#4a1468'],['#2aa7e0','#0a7d4f'],['#f7941d','#0b2d6b'],['#1b6fd1','#062f6e'],['#e53935','#8e0000'],['#39b54a','#0b5e2a'],['#ff6a3d','#c2185b'],['#3a3a3a','#0d0d0d'],['#ffb300','#c45f00']];
+function bkGet(){const f=F();if(!f.bk||!Array.isArray(f.bk.on))f.bk={on:DEF_BANKS.slice(),cus:[],col:{},u:0};f.bk.cus=f.bk.cus||[];f.bk.col=f.bk.col||{};return f.bk}
+function bankAdd(k){
+  const f=F(),bk=bkGet();if(bk.on.includes(k))return;
+  bk.on.push(k);bk.u=Date.now();
+  const back=f.hid.filter(t=>t.bank===k);
+  if(back.length){f.hid=f.hid.filter(t=>t.bank!==k);f.tx=f.tx.concat(back).sort((a,b)=>b.ts-a.ts)}
+  applyBanks();save();render();
+  flash((BANKS[k]?BANKS[k].n:'Bank')+' added'+(back.length?' · '+back.length+' old transactions are back':''));
+}
+function bankRemove(k){
+  const f=F(),bk=bkGet(),n=f.tx.filter(t=>t.bank===k).length,name=BANKS[k]?BANKS[k].n:k;
+  if(!confirm(`Remove ${name}?\n\nNew ${name} messages will be skipped${n?` and its ${n} transaction${n>1?'s are':' is'} hidden from your totals`:''}. Add it back any time to bring them back.`))return;
+  bk.on=bk.on.filter(x=>x!==k);bk.u=Date.now();
+  f.hid=f.hid.concat(f.tx.filter(t=>t.bank===k));f.tx=f.tx.filter(t=>t.bank!==k);
+  applyBanks();save();render();flash(name+' removed');
+}
+function bankAddAsk(){
+  let o=document.getElementById('fbankadd');if(o)o.remove();
+  const bk=bkGet(),avail=Object.keys(CATALOG).filter(k=>!bk.on.includes(k)),cus=bk.cus.filter(c=>!bk.on.includes(c.k));
+  o=document.createElement('div');o.id='fbankadd';
+  o.style.cssText='position:fixed;inset:0;z-index:70;background:rgba(80,40,50,.35);display:grid;place-items:end center;padding:16px 14px calc(16px + env(safe-area-inset-bottom))';
+  let col=0;
+  o.innerHTML=`<div class="glass fbsheet"><div class="fbsh"><b>Add a bank</b><button class="fbx2" data-x aria-label="Close">${ic('x',16)}</button></div>
+    <div class="fbgrid">${[...avail.map(k=>[k,CATALOG[k]]),...cus.map(c=>[c.k,{n:c.n,f:'Your bank',l:c.n.slice(0,2),c:c.c,fg:'#fff'}])].map(([k,b])=>`<button class="fbpick" data-pick="${k}"><i style="background:linear-gradient(145deg,${b.c[0]},${b.c[1]});color:${b.fg}">${esc(String(b.l||b.n[0]).toUpperCase())}</i><span><b>${esc(b.n)}</b><small>${esc(b.f||'')}</small></span></button>`).join('')||'<p class="fcap">Every bank Norie knows is already on.</p>'}</div>
+    <details class="fbother"><summary>My bank isn’t here</summary>
+      <label>Bank name</label><input id="fbo_n" placeholder="e.g. Kacha" autocomplete="off" maxlength="24">
+      <label>How its SMS sender or messages name it</label><input id="fbo_k" placeholder="e.g. Kacha, 8000" autocomplete="off" maxlength="60">
+      <div class="hint" style="margin-top:4px">Comma between words. Norie reads a message when the sender or the text contains one of them.</div>
+      <label>Colour</label><div class="fbsw on">${SWATCH.map((c,i)=>`<button data-oc="${i}" class="${i===0?'sel':''}" style="background:linear-gradient(145deg,${c[0]},${c[1]})"></button>`).join('')}</div>
+      <div class="btns" style="margin-top:12px"><button class="btn main small" id="fbo_ok">Add bank</button></div>
+    </details></div>`;
+  document.body.append(o);
+  o.addEventListener('click',e=>{
+    if(e.target===o||e.target.closest('[data-x]')){o.remove();return}
+    const p=e.target.closest('[data-pick]');if(p){o.remove();bankAdd(p.dataset.pick);return}
+    const oc=e.target.closest('[data-oc]');if(oc){col=+oc.dataset.oc;o.querySelectorAll('[data-oc]').forEach(x=>x.classList.toggle('sel',x===oc));return}
+    if(e.target.id==='fbo_ok'){
+      const n=o.querySelector('#fbo_n').value.trim(),kw=o.querySelector('#fbo_k').value.trim()||n;
+      if(!n){o.querySelector('#fbo_n').focus();return}
+      const k='x'+hsh(n.toLowerCase());
+      bk.cus=bk.cus.filter(c=>c.k!==k);bk.cus.push({k,n,kw,c:SWATCH[col]});o.remove();bankAdd(k);
+    }
+  });
+}
 /* ---------- numbers: commas while you type ---------- */
 function commaIn(el){
   if(!el)return;
@@ -509,17 +620,23 @@ function planInfo(A){
   const inn=(from,to)=>f.tx.filter(t=>t.dir==='in'&&!isX(t)&&t.ts>=from&&(to==null||t.ts<to)).reduce((a,t)=>a+t.amt,0);
   const out=(from,to)=>f.tx.filter(t=>t.dir==='out'&&!isX(t)&&t.ts>=from&&(to==null||t.ts<to)).reduce((a,t)=>a+t.amt,0);
   /* simple split of what you have NOW: spend pool = k x total, backup = the rest; the daily number is the spend pool / days left */
-  const bal=base+wi,remaining=Math.max(0,k*bal),pool0=remaining;
+  const bal=base+wi;
   const dleft=d=>Math.max(1,Math.round((endDay-d)/DAY)+1);
   const daysLeft=dleft(eff),days=dleft(startDay);
+  /* budget: Max = the spend share of what you have; Custom = the amount you set for this plan (or per day) */
+  const bud=budGet(),custom=bud.m==='custom'&&bud.amt>0&&!zero;
+  const budTotal=custom?(bud.per==='day'?bud.amt*days:bud.amt):null;
+  const spentBefore=custom&&started?out(startDay,t0):0;
+  const remaining=custom?Math.max(0,budTotal-spentBefore):Math.max(0,k*bal),pool0=remaining;
+  const overBal=custom&&remaining>bal+0.5;
   const spentToday=zero||!started?0:out(t0),netToday=zero||!started?0:spentToday-inn(t0,t0+DAY);
   const allow=remaining/daysLeft;   /* spend pool / days left, exactly as shown in the two boxes */
   const rows=[];
   if(!zero&&started){let cum=0;
-    for(let d=t0;d>=startDay&&rows.length<62;d-=DAY){const net=out(d,d+DAY)-inn(d,d+DAY);cum+=net;rows.push({d,plan:d===t0?allow:Math.max(0,k*(bal+cum))/dleft(d),spent:net})}}
+    for(let d=t0;d>=startDay&&rows.length<62;d-=DAY){const net=out(d,d+DAY)-inn(d,d+DAY);cum+=net;rows.push({d,plan:d===t0?allow:(custom?Math.max(0,budTotal-out(startDay,d)):Math.max(0,k*(bal+cum)))/dleft(d),spent:net})}}
   const tomorrow=started&&daysLeft>1?remaining/(daysLeft-1):null;
   const lasts=A.dailyOut>0?remaining/A.dailyOut:null;
-  return{zero,pc,k,total,base,wi,wiList,spendable:pool0,tot0:bal,reserve:bal*(1-k),remaining,daysLeft,days,startDay,endDay,started,ended,allow,spentToday,netToday,leftToday:allow-netToday,lasts,pace:A.dailyOut,rows,tomorrow};
+  return{custom,budTotal,overBal,bud,zero,pc,k,total,base,wi,wiList,spendable:pool0,tot0:bal,reserve:custom?Math.max(0,bal-remaining):bal*(1-k),remaining,daysLeft,days,startDay,endDay,started,ended,allow,spentToday,netToday,leftToday:allow-netToday,lasts,pace:A.dailyOut,rows,tomorrow};
 }
 let wiOpen=false,logOpen=false;
 function planHTML(A){
@@ -527,7 +644,9 @@ function planHTML(A){
   const pill=`<button class="fpill ok fpp" data-fplanset aria-label="Plan settings">${pc} / ${100-pc}</button>`;
   const P0=planInfo(A),sdt=P0?new Date(P0.startDay):null,edt=P0?new Date(P0.endDay):null;
   const rng=P0?(sdt.getMonth()===edt.getMonth()?dLabel(P0.startDay)+' – '+edt.getDate():dLabel(P0.startDay)+' – '+dLabel(P0.endDay)):'';
-  const head=`<div class="fsh"><b class="lb">${ic('dollar',16)}Plan</b><span class="fpg">${P0?`<button class="fpill fpp dt" data-fplandate>${esc(rng)}</button>`:''}${pill}</span></div>`;
+  const bud=budGet(),budLbl=bud.m==='custom'&&bud.amt>0?(bud.per==='day'?ETB0(bud.amt)+'/day':ETB0(bud.amt)):'Max';
+  const bpill=`<button class="fpill fpp bud" data-fbudget aria-label="Budget">${ic('activity',12)} ${esc(budLbl)}</button>`;
+  const head=`<div class="fsh"><b class="lb">${ic('dollar',16)}Plan</b><span class="fpg">${P0?`<button class="fpill fpp dt" data-fplandate>${esc(rng)}</button>`:''}${bpill}${P0&&P0.custom?'':pill}</span></div>`;
   if(!P)return `<div class="fsub glass">${head}<p class="fcap" style="margin:6px 2px 2px">Import your bank SMS first.</p></div>`;
   const sub=P.started?`${esc(dLabel(P.startDay))} – ${esc(dLabel(P.endDay))} · ${P.daysLeft} day${P.daysLeft===1?'':'s'} left`:`Starts ${esc(dLabel(P.startDay))} · ${esc(dLabel(P.endDay))} · ${P.days} days`;
   const usedPct=P.allow>0?Math.max(0,Math.min(100,Math.round(P.netToday/P.allow*100))):(P.netToday>0?100:0);
@@ -537,9 +656,46 @@ function planHTML(A){
   <div class="fsd">${sub}</div>
   ${P.started?`<div class="fbar"><i class="${P.leftToday<0?'over':''}" style="width:${usedPct}%"></i></div>
   <div class="fsd2"><span>Today net <b class="${P.leftToday<0?'neg':''}">${M((P.netToday<0?'−':'')+ETB0(Math.abs(P.netToday)))}</b> / ${M(ETB0(P.allow))}</span>${P.tomorrow!=null?`<span>Tomorrow <b>${M(ETB0(P.tomorrow))}</b></span>`:''}</div>`:''}
-  <div class="fspr two"><div><small>Spend left</small><b class="${P.remaining<=0?'neg':''}">${M(ETB0(P.remaining))}</b></div><div><small>Backup</small><b class="pos">${M(ETB0(P.reserve))}</b></div></div>
+  <div class="fspr two"><div><small>${P.custom?'Budget left':'Spend left'}</small><b class="${P.remaining<=0?'neg':''}">${M(ETB0(P.remaining))}</b></div><div><small>${P.custom?'Not in budget':'Backup'}</small><b class="pos">${M(ETB0(P.reserve))}</b></div></div>
+  ${P.custom?`<div class="fsd" style="margin:6px 2px 0">Custom budget ${M(ETB0(P.budTotal))} for ${P.days} day${P.days===1?'':'s'}${P.bud.per==='day'?' ('+M(ETB0(P.bud.amt))+'/day)':''}</div>`:''}
+  ${P.overBal?`<div class="fbwarn">Your budget is more than the money in your banks right now.</div>`:''}
   <div class="fwm"><button class="fwt" data-fwtog>${wiOpen?'▾':'▸'} What if +${P.wi>0?' · '+M(ETB0(P.wi)):''}</button>${wiOpen?`<div class="fwq">${[5000,10000,20000].map(v=>`<button class="fq" data-fwq="${v}">+${ETB0(v)}</button>`).join('')}<button class="fq oth" data-fwi>Other</button><button class="fzc${P.zero?' on':''}" data-fzero>${P.zero?'From 0 ✓':'From 0'}</button></div>`:''}
     ${wiOpen&&P.wiList.length?`<div class="fwic">${P.wiList.map(x=>`<span class="fwc">+${M(ETB0(x.amt))}<button data-fwix="${x.id}" aria-label="Remove +${ETB0(x.amt)}">×</button></span>`).join('')}</div>`:''}</div></div>`;
+}
+const budGet=()=>{const b=S.settings.finBud;return b&&typeof b==='object'?{m:b.m==='custom'?'custom':'max',amt:+b.amt||0,per:b.per==='day'?'day':'plan'}:{m:'max',amt:0,per:'plan'}};
+function finBudgetAsk(){
+  let o=document.getElementById('finbud');if(o)o.remove();
+  const A=advise(),P=planInfo(A),b=budGet();let m=b.m,per=b.per;
+  const days=P?P.days:30,maxPool=P?(P.custom?Math.max(0,pctGet()/100*P.tot0):P.remaining):0;
+  o=document.createElement('div');o.id='finbud';
+  o.style.cssText='position:fixed;inset:0;z-index:70;background:rgba(80,40,50,.35);display:grid;place-items:center;padding:20px';
+  o.innerHTML=`<div class="glass fpw" style="width:min(380px,100%)"><b style="font-size:18px">Budget</b>
+    <div class="hint" style="margin-top:4px">How much can you spend in this plan (${days} day${days===1?'':'s'})?</div>
+    <div class="fbud"><button data-bm="max" class="${m==='max'?'on':''}"><b>Max</b><small>Everything you can spend: ${pctGet()}% of your balance${P?' · '+M(ETB0(maxPool)):''}</small></button>
+    <button data-bm="custom" class="${m==='custom'?'on':''}"><b>Custom</b><small>Set your own limit and stay under it</small></button></div>
+    <div id="fb_c" style="${m==='custom'?'':'display:none'}">
+      <label>My budget (ETB)</label><input id="fb_a" inputmode="decimal" placeholder="e.g. 15,000" autocomplete="off" value="${b.amt?fmtIn(b.amt):''}">
+      <div class="fbper"><button class="fq ${per==='plan'?'on':''}" data-bp="plan">For the whole plan</button><button class="fq ${per==='day'?'on':''}" data-bp="day">Per day</button></div>
+      <div class="fbprev" id="fb_p"></div>
+    </div>
+    <div class="btns" style="margin-top:14px"><button class="btn small" id="fb_x">Cancel</button><button class="btn main small" id="fb_ok">Save</button></div></div>`;
+  document.body.append(o);
+  const A_=o.querySelector('#fb_a'),Pv=o.querySelector('#fb_p');commaIn(A_);
+  const prev=()=>{const v=numVal(A_);if(!(v>0)){Pv.innerHTML='Type an amount.';return}
+    const tot=per==='day'?v*days:v,pd=per==='day'?v:v/days;
+    Pv.innerHTML=`<b>ETB ${ETB0(tot)}</b> for ${days} days ≈ <b>ETB ${ETB0(pd)}</b> a day${P&&tot>P.tot0+.5?'<br><span class="neg">More than you have in your banks now.</span>':''}`};
+  prev();A_.oninput=prev;
+  o.addEventListener('click',e=>{
+    if(e.target===o){o.remove();return}
+    const bm=e.target.closest('[data-bm]');if(bm){m=bm.dataset.bm;o.querySelectorAll('[data-bm]').forEach(x=>x.classList.toggle('on',x===bm));o.querySelector('#fb_c').style.display=m==='custom'?'':'none';if(m==='custom')setTimeout(()=>A_.focus(),50);return}
+    const bp=e.target.closest('[data-bp]');if(bp){per=bp.dataset.bp;o.querySelectorAll('[data-bp]').forEach(x=>x.classList.toggle('on',x===bp));prev();return}
+    if(e.target.id==='fb_x'){o.remove();return}
+    if(e.target.id==='fb_ok'){
+      if(m==='custom'){const v=numVal(A_);if(!(v>0)){A_.focus();return}S.settings.finBud={m:'custom',amt:Math.round(v*100)/100,per,u:Date.now()}}
+      else S.settings.finBud={m:'max',amt:b.amt,per:b.per,u:Date.now()};
+      save();o.remove();render();flash(m==='custom'?'Custom budget set':'Budget: Max');
+    }
+  });
 }
 function finPlanAsk(mode){
   let o=document.getElementById('finplan');if(o)o.remove();
@@ -610,25 +766,30 @@ function finWhatIf(){
 function vHome(){
   const f=F(),B=banksBal(),s=stats(f.tx);
   const empty=!f.tx.length;
-  return `<h1>${ic('dollar',26)}Finance</h1><p class="sub">${empty?'telebirr · CBE · Awash · Abyssinia':B.n+' of 4 banks · '+f.tx.length+' transactions'}</p>
+  return `<h1>${ic('dollar',26)}Finance</h1><p class="sub">${empty?bankNames(' · ')||'Add your banks':B.n+' of '+Object.keys(BANKS).length+' bank'+(Object.keys(BANKS).length===1?'':'s')+' · '+f.tx.length+' transactions'}</p>
   <div class="fmaster" data-fgo="banks" role="button" aria-label="Open banks">
     <div class="fmtop"><div class="fmt">Total balance</div><button class="feye" data-feye aria-label="Show or hide balance">${ic(hide?'eyeOff':'eye',18)}</button></div>
     <div class="fmb"><small>ETB</small>${B.n?(hide?DOTS:ETB(B.tot)):'—'}</div>
     <div class="fmr"><span>${ic('arrowDown',13)}${hide?'•••':'+'+ETB(s.i)}</span><span>${ic('arrowUp',13)}${hide?'•••':'−'+ETB(s.o)}</span><i>this month</i></div>
     <div class="fmf"><div class="fmh">Tap to open your banks</div><div class="fmd">${Object.keys(BANKS).map(k=>`<i class="fdot b-${k}">${esc((BANKS[k].l||BANKS[k].n[0]).toUpperCase())}</i>`).join('')}</div></div>
   </div>
-  <div class="fact">${isAuto()?`<button class="chip" data-ffetch>${ic('save',14)}Fetch new SMS</button>`:`<button class="chip" data-frun>${ic('save',14)}Import new SMS</button>`}<button class="chip" data-fpaste>${ic('save',14)}Paste SMS</button>${skipGet().length?`<button class="chip" data-fskip>Skipped (${skipGet().length})</button>`:''}</div>
+  <div class="fact">${isAuto()?`<button class="chip" data-ffetch>${ic('save',14)}Fetch new SMS</button>${/android/i.test(navigator.userAgent)?'':`<button class="chip" data-fsend>${ic('send',14)}Send waiting SMS</button>`}`:`<button class="chip" data-frun>${ic('save',14)}Import new SMS</button>`}<button class="chip" data-fpaste>${ic('save',14)}Paste SMS</button>${skipGet().length?`<button class="chip" data-fskip>Skipped (${skipGet().length})</button>`:''}</div>
   ${empty?`<p class="fcap" style="text-align:center">No messages yet — paste your bank SMS, or <a href="#" data-fsetup>set up automatic capture</a>.</p>`:''}
   <div class="fplus glass" data-fgo="advice"><div class="pl">${ic('plus',22)}</div><div><b>Smart advisor</b><small>Forecast, subscriptions &amp; money tips</small></div></div>`;
 }
 function vBanks(){
   const B=banksBal();
-  return `${backBtn('home','Master card')}<h1>Your banks</h1><p class="sub">${B.n?'Total '+M(ETB(B.tot))+' ETB':'Tap a bank to see every transaction'}</p>${cardsHTML()}`;
+  return `${backBtn('home','Master card')}<div class="fbhd"><div><h1>Your banks</h1><p class="sub">${B.n?'Total '+M('ETB '+ETB(B.tot)):'Tap a bank to see every transaction'}</p></div>
+  <button class="fbm${bankEdit?' on':''}" data-fbedit>${bankEdit?'Done':'Manage'}</button></div>
+  ${bankEdit?'<p class="fcap" style="margin:-4px 6px 10px">Tap ✕ to remove a bank, or pick a colour for its card.</p>':''}
+  <div class="fbcs">${cardsHTML()}</div>`;
 }
 function vBank(k){
   const f=F(),all=f.tx.filter(t=>t.bank===k),s=stats(all),b=latestBal(all);
   const list=dirF==='all'?all:all.filter(t=>t.dir===dirF);
-  return `${backBtn('banks','Your banks')}<h1>${BANKS[k].n}</h1><p class="sub">${b==null?'No balance yet':'Balance '+M(ETB(b))+' ETB'} · ${all.length} transactions</p>
+  const B_=BANKS[k];
+  return `${backBtn('banks','Your banks')}<div class="fbc hero" style="--c1:${B_.c[0]};--c2:${B_.c[1]};--fg:${B_.fg||'#fff'}"><div class="fbt"><div class="fbl">${esc(String(B_.l||B_.n[0]).toUpperCase())}</div><div class="fbn"><b>${esc(B_.n)}</b><small>${esc(B_.f||'')}</small></div></div>
+  <div class="fbb"><small>Balance</small><b>${b==null?'—':M('ETB '+ETB(b))}</b></div><div class="fbf"><i>${all.length} transaction${all.length===1?'':'s'}</i></div></div>
   <div class="fsum glass"><div class="fs1"><small>Money in</small><b class="pos">${M('+'+ETB(s.i))}</b></div><div class="fs1"><small>Money out</small><b class="neg">${M('−'+ETB(s.o))}</b></div><div class="fs1"><small>Net · month</small><b>${M((s.i-s.o<0?'−':'')+ETB(Math.abs(s.i-s.o)))}</b></div></div>
   <div class="chips fchips">${[['all','All'],['in','In'],['out','Out']].map(([v,n])=>`<button class="chip ${dirF===v?'on':''}" data-fdir="${v}">${n}</button>`).join('')}</div>
   ${listHTML(list)}`;
@@ -674,14 +835,16 @@ function vAdvice(){
 window.vFinance=function(){
   if(mode==='advice')return vAdvice();
   if(BANKS[mode])return vBank(mode);
+  if(mode!=='home'&&mode!=='banks'&&mode!=='advice')mode='banks';
   if(mode==='banks')return vBanks();
   return vHome();
 };
 
 /* tab + render hooks (no edit to render() needed) */
-TABS.splice(4,0,['finance','dollar','Finance']);
+TABS.splice(2,0,['finance','dollar','Finance']);
 const _render=render;
 render=function(){
+  applyBanks();bankCSS();
   if(tab!=='finance'){if(!hide)lockNow();const r=_render();if(tab==='settings')tgEnhance();return r}
   bar();ORc=null;RBc=null;
   $('#app').innerHTML=vFinance();
@@ -702,7 +865,7 @@ async function finPull(manual){
     if(!r||r.status==='error'||!Array.isArray(r.items)){stSet('old');return 0}
     stSet('ok');
     if(!r.items.length)return 0;
-    r.items.filter(x=>!SENDER_OK(x.from)).forEach(x=>skipAdd('Sender “'+x.from+'” is not CBE / 127 / Awash / Abyssinia',x,0));
+    r.items.filter(x=>!SENDER_OK(x.from)).forEach(x=>skipAdd('Sender “'+x.from+'” is not one of your banks ('+bankNames(' / ')+') — add it in Finance → Your banks',x,0));
     const n=ingest(r.items.filter(x=>SENDER_OK(x.from))).added;
     gasCall({action:'smsack',ids:r.items.map(x=>x.id)}).catch(()=>{});
     if(n){if(tab==='finance'&&!isTyping()&&!sheetOpen())render();flash('Finance: '+n+' new transaction'+(n>1?'s':''))}
@@ -733,7 +896,7 @@ function finAsk(pre){
   o=document.createElement('div');o.id='finask';
   o.style.cssText='position:fixed;inset:0;z-index:70;background:rgba(80,40,50,.35);display:grid;place-items:center;padding:20px';
   o.innerHTML=`<div class="glass" style="background:#fffaf3;padding:18px;width:min(420px,100%)"><b style="font-size:18px">Import bank SMS</b>
-  <div class="hint" style="margin:4px 0 0">Only CBE, Awash Bank, Abyssinia Bank and telebirr are accepted — the bank name or its link (e.g. awashbank) anywhere in the message is enough. If a message has neither, pick the bank below.</div>
+  <div class="hint" style="margin:4px 0 0">Your banks: <b>${esc(bankNames(', '))}</b>. Add more in Finance → Your banks — the bank name or its link (e.g. awashbank) anywhere in the message is enough. If a message has neither, pick the bank below.</div>
   <textarea id="fa_t" style="margin-top:12px;min-height:140px" placeholder="Paste one message or your whole history. Put a blank line between messages.">${esc(pre||'')}</textarea>
   <label>Bank</label><select id="fa_b"><option value="">Auto-detect</option>${Object.keys(BANKS).map(k=>`<option value="${BANKS[k].n}">${BANKS[k].n}</option>`).join('')}</select>
   <div class="btns" style="margin-top:14px"><button class="btn small" id="fa_c">Cancel</button><button class="btn main small" id="fa_o">Import</button></div></div>`;
@@ -783,11 +946,20 @@ async function finClipImport(){
   const all=qParse(t),items=all.filter(x=>SENDER_OK(x.from));
   if(!items.length){
     const bad=[...new Set(all.map(x=>x.from||'(no sender)'))].slice(0,3).join(', ');
-    flash(!t.trim()?'The clipboard is empty — Norie Read Queue did not copy anything':all.length?`Clipboard has ${all.length} message${all.length>1?'s':''} but none from CBE / 127 / Awash / Abyssinia (senders: ${bad})`:`Clipboard has ${t.length} characters but no messages ending in #####`);
+    flash(!t.trim()?'The clipboard is empty — Norie Read Queue did not copy anything':all.length?`Clipboard has ${all.length} message${all.length>1?'s':''} but none from your banks (${bankNames(' / ')}) (senders: ${bad})`:`Clipboard has ${t.length} characters but no messages ending in #####`);
     finAsk(t);return;
   }
   finReport(ingest(items.map(x=>({...x,manual:1}))));
 }
+function finSendWaiting(){
+  try{sessionStorage.setItem('finsend',String(Date.now()))}catch(_){}
+  location.href='shortcuts://run-shortcut?name='+encodeURIComponent('Norie');
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible')return;
+  let w=0;try{w=+sessionStorage.getItem('finsend')||0;sessionStorage.removeItem('finsend')}catch(_){}
+  if(w&&Date.now()-w<10*60000){setTimeout(()=>finPull(true).then(n=>flash(n?'Got '+n+' new transaction'+(n>1?'s':''):'Up to date ✓')),900);setTimeout(()=>finPull(true),4000)}
+});
 function finRunLocal(){
   try{sessionStorage.setItem('finwait','1')}catch(_){}
   location.href='shortcuts://run-shortcut?name='+encodeURIComponent(READ_NAME);
@@ -844,22 +1016,35 @@ function setupHTML(){
      </ol>
      <div class="btns"><button class="btn main small" id="fin_clip">Import from clipboard</button><button class="btn small" data-fpaste>Paste an SMS</button></div>
      <div class="hint" style="margin-top:8px">Telegram reminders arrive only while Norie is open in Private mode. Use Auto for reminders while the app is closed.</div>`;
-  const cloud=`
-     <p><b>Auto mode.</b> Bank messages and Telegram reminders keep working when Norie is closed.</p>
+  const andr=/android/i.test(navigator.userAgent),signedA=!!(window.NorieAccount&&window.NorieAccount.signedIn()),key=getUserKey();
+  const iosSteps=`
      <ol class="fstl">
        ${st_('Tap Add. Your key is copied for you.',`<a class="btn main small" id="fin_install" href="${SHORTCUT_LINK_ONE}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Add Norie shortcut</a>`)}
        ${st_('Open <b>Norie</b> and tap ▶ once. It reads your key by itself.')}
        ${st_('Automation → <b>Message</b> contains <b>ETB</b> → Run Immediately → run <b>Norie</b>.','<a class="btn small" href="shortcuts://" style="text-decoration:none;text-align:center">Open Shortcuts</a>')}
+       ${st_('<b>Never miss one offline:</b> the shortcut saves every bank SMS on your phone first and sends it when it can. Add these automations too (each: Run Immediately → run <b>Norie</b>):<br>• <b>Wi-Fi</b> → any network<br>• <b>Airplane Mode</b> → is turned off<br>• <b>Charger</b> → is connected<br>• <b>Time of Day</b> → 8:00, 13:00 and 20:00<br>• <b>App</b> → Safari / Telegram is opened (apps you open when you have data)')}
      </ol>
-     <div class="hint" style="margin:6px 0 10px">Optional: Automation → <b>Wi-Fi</b> → Run Immediately → run <b>Norie</b>, to send texts that arrived offline sooner. <u id="fin_copyid" style="cursor:pointer;color:var(--pink)">Copy my key</u></div>
+     <div class="hint" style="margin:6px 0 10px">Messages that arrive with no data wait on your phone, then go up by themselves. In Finance, <b>Send waiting SMS</b> pushes them right away. <u id="fin_copyid" style="cursor:pointer;color:var(--pink)">Copy my key</u></div>`;
+  const androidSteps=`
+     <ol class="fstl">
+       ${st_('Install the free <b>Norie SMS</b> app (made for Norie, no other app needed).',`<a class="btn main small" href="${ANDROID_APK}" rel="noopener" style="text-decoration:none;text-align:center">Download for Android</a>`)}
+       ${st_(signedA?'Connect it to your account:':'Sign in first (Settings → Account), then connect:',`<a class="btn small" href="intent://setup?key=${encodeURIComponent(key)}#Intent;scheme=noriesms;package=et.norie.sms;end" style="text-decoration:none;text-align:center">Connect Norie SMS</a>`)}
+       ${st_('Tap <b>Allow reading bank SMS</b>, then <b>Don’t let battery saver stop it</b>.')}
+     </ol>
+     <div class="hint" style="margin:6px 0 10px">It catches every bank SMS the moment it arrives — even with no data — and sends it as soon as you are online. Every 15 minutes it also re-checks your inbox, so nothing is missed. <u id="fin_copyid" style="cursor:pointer;color:var(--pink)">Copy my key</u></div>`;
+  const cloud=`
+     <p><b>Auto mode.</b> Bank messages and Telegram reminders keep working when Norie is closed.</p>
+     <div class="chips fchips fseg" style="margin:0 0 8px"><button class="chip ${andr?'':'on'}" data-fos="ios">iPhone</button><button class="chip ${andr?'on':''}" data-fos="android">Android</button></div>
+     <div data-fosb="ios" style="${andr?'display:none':''}">${iosSteps}</div>
+     <div data-fosb="android" style="${andr?'':'display:none'}">${androidSteps}</div>
      <div class="hl" style="margin:8px 0 2px"><b>Fetch new SMS automatically</b></div>
      <select id="fin_every" class="inp" style="width:100%">${[[0,'Off — only when I tap Fetch'],[15,'Every 15 seconds'],[30,'Every 30 seconds'],[60,'Every 1 minute'],[120,'Every 2 minutes'],[300,'Every 5 minutes'],[600,'Every 10 minutes']].map(([v,n])=>`<option value="${v}"${everySec()===v?' selected':''}>${n}</option>`).join('')}</select>
-     <div class="btns"><button class="btn main small" id="fin_check">Check connection</button><button class="btn small" data-fpaste>Paste an SMS</button>${(window.NorieAccount&&window.NorieAccount.signedIn())?'':'<button class="btn small danger" id="fin_reset">New sync ID</button>'}</div>
+     <div class="btns"><button class="btn main small" id="fin_check">Check connection</button><button class="btn small" data-fpaste>Paste an SMS</button>${signedA?'':'<button class="btn small danger" id="fin_reset">New sync ID</button>'}</div>
      <div class="hl" id="fin_msg">Your key is private. Never share it.</div>`;
   return `<details class="glass setrow" id="finsetup">
    <summary><b class="lb">${ic('dollar')}Finance &amp; sync mode</b><span class="stb ${badge[1]}" id="st_fin">${badge[0]}</span></summary>
    <div class="setwrap">
-     <p>Bank messages from <b>CBE, 127 (telebirr), Awash Bank and Abyssinia Bank</b> only.</p>
+     <p>Bank messages from <b>${esc(bankNames(', '))}</b> only. Change your banks in Finance → Your banks.</p>
      ${modeBar}
      ${auto?cloud:priv}
    </div>
@@ -881,8 +1066,13 @@ document.addEventListener('toggle',e=>{if(e.target&&e.target.matches&&e.target.m
 $('#app').addEventListener('click',async e=>{
   const T=e.target;
   if(T.closest('[data-feye]')){await toggleHide();return}
+  if(T.closest('[data-fbedit]')){bankEdit=!bankEdit;render();return}
+  if(T.closest('[data-fbadd]')){bankAddAsk();return}
+  const brm=T.closest('[data-fbrm]');if(brm){bankRemove(brm.dataset.fbrm);return}
+  const bcl=T.closest('[data-fbcol]');if(bcl){const [k,i]=bcl.dataset.fbcol.split('|'),bk=bkGet();if(+i<0)delete bk.col[k];else bk.col[k]=SWATCH[+i];bk.u=Date.now();applyBanks();save();const y=scrollY;render();scrollTo(0,y);return}
   const go=T.closest('[data-fgo]');
-  if(go){mode=go.dataset.fgo;dirF='all';render();scrollTo({top:0});return}
+  if(go&&!go.dataset.fgo)return;
+  if(go){if(go.dataset.fgo!=='banks')bankEdit=false;mode=go.dataset.fgo;dirF='all';render();scrollTo({top:0});return}
   const fd=T.closest('[data-fdir]');if(fd){dirF=fd.dataset.fdir;render();return}
   const fx=T.closest('[data-ftx]');
   if(fx){if(confirm('Delete this transaction?')){const f=F();f.del[fx.dataset.ftx]=Date.now();f.tx=f.tx.filter(t=>t.id!==fx.dataset.ftx);save();render()}return}
@@ -894,6 +1084,7 @@ $('#app').addEventListener('click',async e=>{
   if(T.closest('[data-fwtog]')){keep(()=>{wiOpen=!wiOpen});return}
   if(T.closest('[data-fplandate]')){finPlanAsk('days');return}
   if(T.closest('[data-fplanset]')){finPlanAsk('pct');return}
+  if(T.closest('[data-fbudget]')){finBudgetAsk();return}
   const fwx=T.closest('[data-fwix]');if(fwx){const f=F();f.del[fwx.dataset.fwix]=Date.now();f.wi=f.wi.filter(x=>x.id!==fwx.dataset.fwix);save();const y=scrollY;render();scrollTo(0,y);return}
   const fad=T.closest('[data-fadv]');if(fad){advTab=fad.dataset.fadv;render();scrollTo({top:0});return}
   if(T.closest('[data-fpaytog]')){payOpen=!payOpen;try{localStorage.setItem('norie.fin.payopen',payOpen?'1':'0')}catch(_){}const y=scrollY;render();scrollTo(0,y);return}
@@ -912,6 +1103,8 @@ $('#app').addEventListener('click',async e=>{
   if(T.closest('[data-frun]')){finRunLocal();return}
   if(T.closest('[data-fpaste]')){finAsk();return}
   const md=T.closest('[data-fmode]');if(md){setMode(md.dataset.fmode);return}
+  const fos=T.closest('[data-fos]');if(fos){const w=fos.closest('.setwrap')||document;w.querySelectorAll('[data-fos]').forEach(b=>b.classList.toggle('on',b===fos));w.querySelectorAll('[data-fosb]').forEach(d=>d.style.display=d.dataset.fosb===fos.dataset.fos?'':'none');return}
+  if(T.closest('[data-fsend]')){finSendWaiting();return}
   if(T.id==='fin_clip'){finClipImport();return}
   if(T.id==='fin_copyurl'){copy(S.settings.gasUrl||'','URL copied');return}
   if(T.id==='fin_copyrpc'){copy(RPC_URL,'URL copied');return}
@@ -986,7 +1179,7 @@ css.textContent=`
 .fmh{font-size:12px;font-weight:600;opacity:.92}
 .fmd{display:flex;padding-left:7px}
 .fdot{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;border:2px solid rgba(255,255,255,.9);margin-left:-7px;font-style:normal}
-.fact{display:flex;justify-content:center;margin:12px 0 4px}
+.fact{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0 4px}
 .fact .chip{font-size:12.5px;padding:7px 13px;display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
 .fplus{display:flex;align-items:center;gap:13px;padding:14px 16px;margin-top:10px;cursor:pointer;border:1.5px dashed rgba(200,150,46,.55);background:rgba(255,253,243,.5)}
 .fplus .pl{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#ff9aab,var(--pink));box-shadow:0 6px 14px rgba(244,104,127,.35)}
@@ -1049,9 +1242,52 @@ css.textContent=`
 .fa{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .fcard{display:flex;align-items:center;gap:13px;padding:15px 16px;margin-bottom:10px;cursor:pointer}
 .fbadge{flex:none;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font-weight:800;font-size:20px;color:#fff}
-.b-telebirr{background:linear-gradient(145deg,#7fe0a0,#1f9d55)}.b-cbe{background:linear-gradient(145deg,#c39bff,#7b3fe4)}.b-awash{background:linear-gradient(145deg,#ffc27a,#f08a1c)}.b-abyssinia{background:linear-gradient(145deg,#ffe97a,#f2c200);color:#5a4500}
 .fci{flex:1;min-width:0}.fcn{font-weight:800;font-size:17px}.fcs{font-size:12px;color:var(--muted);margin-top:2px}
 .fcm{font-size:12.5px;font-weight:700;margin-top:6px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.fcm i{font-style:normal;font-weight:500;color:var(--muted);font-size:11px}
+/* themed bank cards */
+.fbhd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.fbm{border:0;font:inherit;font-weight:800;font-size:13px;padding:8px 14px;border-radius:14px;background:rgba(255,255,255,.75);color:var(--pink);cursor:pointer;margin-top:6px;box-shadow:inset 0 1px 0 #fff}
+.fbm.on{background:var(--pink);color:#fff}
+.fbcs{display:grid;gap:12px}
+.fbc{position:relative;overflow:hidden;color:var(--fg);padding:16px 18px 14px;border-radius:24px;cursor:pointer;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 14px 28px -12px var(--c2),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .15s}
+.fbc:active{transform:scale(.985)}
+.fbc::before{content:"";position:absolute;right:-40px;top:-60px;width:170px;height:170px;border-radius:50%;background:rgba(255,255,255,.14)}
+.fbc::after{content:"";position:absolute;right:50px;bottom:-90px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.09)}
+.fbc>*{position:relative;z-index:1}
+.fbt{display:flex;align-items:center;gap:11px}
+.fbl{flex:none;min-width:40px;height:40px;padding:0 6px;border-radius:13px;display:grid;place-items:center;font-weight:900;font-size:16px;background:rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.4);letter-spacing:-.3px}
+.fbn{flex:1;min-width:0}.fbn b{display:block;font-size:17px;font-weight:800;letter-spacing:-.2px}.fbn small{display:block;font-size:11.5px;opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fbch{opacity:.7;transform:rotate(180deg);display:grid}
+.fbx{border:0;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.25);color:#fff;cursor:pointer;padding:0}
+.fbb{margin-top:16px}.fbb small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;opacity:.8}
+.fbb b{font-size:26px;font-weight:800;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
+.fbf{display:flex;gap:12px;align-items:baseline;margin-top:6px;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}.fbf i{margin-left:auto;font-style:normal;font-weight:600;opacity:.8;font-size:11.5px}
+.fbc.hero{cursor:default;margin:2px 0 10px}.fbc.hero:active{transform:none}
+.fbsw{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.25)}
+.fbsw button{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.85);padding:0;cursor:pointer}
+.fbsw .fbrs{width:auto;border-radius:13px;padding:0 10px;background:rgba(255,255,255,.22);color:inherit;font:inherit;font-size:11.5px;font-weight:800}
+.fbsw.on button{border-color:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.12)}.fbsw.on button.sel{box-shadow:0 0 0 3px var(--pink)}
+.fbadd{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;padding:14px 16px;border-radius:22px;border:1.5px dashed rgba(200,150,46,.55);background:rgba(255,253,243,.55);cursor:pointer;color:var(--ink)}
+.fbadd span{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#ff9aab,var(--pink))}
+.fbadd b{display:block;font-size:15px}.fbadd small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.fbsheet{background:#fffaf3;width:min(460px,100%);max-height:84vh;overflow:auto;padding:16px;border-radius:26px}
+.fbsh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.fbsh b{font-size:18px}
+.fbx2{border:0;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.06);display:grid;place-items:center;cursor:pointer;padding:0;color:var(--muted)}
+.fbgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fbpick{display:flex;align-items:center;gap:9px;padding:9px;border:0;border-radius:16px;background:rgba(255,255,255,.8);font:inherit;text-align:left;cursor:pointer;min-width:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.05)}
+.fbpick i{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:12.5px}
+.fbpick span{min-width:0}.fbpick b{display:block;font-size:14px}.fbpick small{display:block;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fbother{margin-top:12px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.65)}.fbother summary{font-weight:800;font-size:13.5px;cursor:pointer;color:var(--pink)}
+.fbother .fbsw{border-top:0;padding-top:0;margin-top:6px}
+.fpill.bud{background:rgba(244,104,127,.13);color:var(--pink)}
+.fbud{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.fbud button{border:0;border-radius:16px;padding:12px 10px;background:rgba(255,255,255,.8);font:inherit;text-align:left;cursor:pointer;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.06)}
+.fbud button b{display:block;font-size:15px}.fbud button small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.3}
+.fbud button.on{box-shadow:inset 0 0 0 2px var(--pink);background:rgba(244,104,127,.08)}
+.fbud button.on b{color:var(--pink)}
+.fbper{display:flex;gap:6px;margin-top:8px}.fbper .fq{min-height:34px;font-size:13px}.fbper .fq.on{background:var(--pink);color:#fff}
+.fbprev{margin-top:10px;padding:9px 11px;border-radius:14px;background:rgba(255,255,255,.7);font-size:13.5px}.fbprev b{color:var(--pink)}
+.fbwarn{margin:6px 2px 4px;font-size:12px;color:var(--pink);font-weight:700}
 .fcb{text-align:right}.fcb small{display:block;font-size:10.5px;text-transform:uppercase;font-weight:700;color:var(--muted);letter-spacing:.6px}.fcb b{font-size:15px;font-variant-numeric:tabular-nums}
 `;
 document.head.appendChild(css);
