@@ -173,7 +173,7 @@ function setMode(m){
 }
 
 /* ---------- state ---------- */
-const F=()=>{S.fin=(S.fin&&Array.isArray(S.fin.tx))?S.fin:{tx:[],del:{}};S.fin.hid=Array.isArray(S.fin.hid)?S.fin.hid:[];S.fin.del=S.fin.del||{};S.fin.subs=Array.isArray(S.fin.subs)?S.fin.subs:[];S.fin.wi=Array.isArray(S.fin.wi)?S.fin.wi:[];S.fin.pay=Array.isArray(S.fin.pay)?S.fin.pay:[];S.fin.zero=S.fin.zero||{on:false,u:0};return S.fin};
+const F=()=>{S.fin=(S.fin&&Array.isArray(S.fin.tx))?S.fin:{tx:[],del:{}};S.fin.hid=Array.isArray(S.fin.hid)?S.fin.hid:[];S.fin.del=S.fin.del||{};S.fin.subs=Array.isArray(S.fin.subs)?S.fin.subs:[];S.fin.wi=Array.isArray(S.fin.wi)?S.fin.wi:[];S.fin.pay=Array.isArray(S.fin.pay)?S.fin.pay:[];S.fin.debts=Array.isArray(S.fin.debts)?S.fin.debts:[];S.fin.zero=S.fin.zero||{on:false,u:0};return S.fin};
 const hsh=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)};
 const ETB=v=>Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const ETB0=v=>Math.round(Number(v)).toLocaleString('en-US');
@@ -243,6 +243,7 @@ mergeStates=function(a,b){
   [...(fb.subs||[]),...(fa.subs||[])].forEach(x=>{if(del[x.id])return;const old=sm.get(x.id);if(!old||(x.u||0)>=(old.u||0))sm.set(x.id,x)});
   o.fin={tx:[...m.values()].sort((x,y)=>y.ts-x.ts),del,subs:[...sm.values()].sort((x,y)=>x.id<y.id?-1:1)};
   o.fin.zero=((fa.zero&&fa.zero.u)||0)>=((fb.zero&&fb.zero.u)||0)?(fa.zero||{on:false,u:0}):(fb.zero||{on:false,u:0});
+  {const dm=new Map();[...(fb.debts||[]),...(fa.debts||[])].forEach(x=>{if(del[x.id])return;const old=dm.get(x.id);if(!old||(x.u||0)>=(old.u||0))dm.set(x.id,x)});o.fin.debts=[...dm.values()].sort((x,y)=>x.id<y.id?-1:1)}
   {const pm=new Map();[...(fb.pay||[]),...(fa.pay||[])].forEach(x=>{if(del[x.id])return;const old=pm.get(x.id);if(!old||(x.u||0)>=(old.u||0))pm.set(x.id,x)});o.fin.pay=[...pm.values()].sort((x,y)=>x.id<y.id?-1:1)}
   {const wm=new Map();[...(fb.wi||[]),...(fa.wi||[])].forEach(x=>{if(!del[x.id])wm.set(x.id,x)});o.fin.wi=[...wm.values()]}
   {const pa=fa.plan,pb=fb.plan,pl=(pa&&(!pb||(pa.u||0)>=(pb.u||0)))?pa:pb;if(pl&&pl.end>Date.now()||pl&&pl.cleared)o.fin.plan=pl}
@@ -507,6 +508,57 @@ function subCardHTML(income){
   <div class="fspr f4"><div><small>Per day</small><b>${M(ETB(v*12/365))}</b></div><div><small>1 month</small><b>${M(ETB0(v))}</b></div><div><small>6 months</small><b>${M(ETB0(v*6))}</b></div><div><small>1 year</small><b>${M(ETB0(v*12))}</b></div></div>
   ${cap}
   <div class="fsl">${subs.slice().sort((a,b)=>perMo(b)-perMo(a)).map(s=>`<div class="fsr${s.id===selSub?' sel':''}" data-fsub="${s.id}"><div class="fm"><div class="ft">${esc(s.name)}</div><div class="fs">${PER[s.per][0]}${s.per==='month'?'':' · '+M(ETB(perMo(s)))+' / mo'}</div></div><div class="fa neg">${M('−'+ETB(s.amt))}</div></div>`).join('')}</div></div>`;
+}
+/* ---------- debt & credit: money you lent (credit) and money you borrowed (debt) ---------- */
+const debtSum=a=>a.reduce((t,d)=>t+(+d.amt||0),0);
+function debtCardHTML(){
+  const ds=F().debts||[],cr=ds.filter(d=>d.dir==='lent'),db=ds.filter(d=>d.dir!=='lent');
+  const toMe=debtSum(cr),me=debtSum(db),net=toMe-me;
+  const row=d=>`<div class="frow" data-dedit="${d.id}"><div class="fm"><div class="ft">${esc(d.name)}</div><div class="fs">${esc(d.note||(d.dir==='lent'?'You lent this':'You borrowed this'))}</div></div><div class="fa ${d.dir==='lent'?'pos':'neg'}">${M(ETB0(d.amt))}</div></div><div class="dsett"><button class="chip" data-dsettle="${d.id}">${d.dir==='lent'?'They paid me back':'I paid them back'}</button></div>`;
+  const none=t=>`<p class="fcap" style="margin:4px 2px 8px">${t}</p>`;
+  return `<div class="fsub glass">
+    <div class="fsh"><b class="lb">${ic('activity',16)}Debt &amp; credit</b><button class="chip on" data-dadd>+ Add</button></div>
+    <p class="fcap" style="margin:2px 2px 10px"><b>Credit</b> = money people owe <i>you</i>. <b>Debt</b> = money <i>you</i> owe people.</p>
+    <div class="fspr"><div><small>Credit · they owe you</small><b class="pos">${M('ETB '+ETB0(toMe))}</b></div><div><small>Debt · you owe</small><b class="neg">${M('ETB '+ETB0(me))}</b></div></div>
+    <p class="fcap" style="margin:8px 2px 6px">${!ds.length?'Nothing recorded yet.':net>=0?`Overall, people owe you <b class="pos">${M('ETB '+ETB0(net))}</b> more than you owe.`:`Overall, you owe <b class="neg">${M('ETB '+ETB0(-net))}</b> more than people owe you.`}</p>
+    <div class="hl" style="margin:10px 0 6px"><b>Credit: people who owe you</b></div>
+    ${cr.length?cr.map(row).join(''):none('Nobody owes you money.')}
+    <div class="hl" style="margin:12px 0 6px"><b>Debt: people you owe</b></div>
+    ${db.length?db.map(row).join(''):none('You don’t owe anyone.')}
+  </div>`;
+}
+function debtAsk(x){
+  let o=document.getElementById('finDebt');if(o)o.remove();
+  o=document.createElement('div');o.id='finDebt';
+  o.style.cssText='position:fixed;inset:0;z-index:70;background:rgba(80,40,50,.35);display:grid;place-items:center;padding:20px';
+  const dir=x?(x.dir==='lent'?'lent':'borrow'):'lent';
+  o.innerHTML=`<div class="glass" style="background:#fffaf3;padding:18px;width:min(380px,100%)"><b style="font-size:18px">${x?'Edit debt or credit':'New debt or credit'}</b>
+  <label>Who is it with?</label><input id="fd_n" value="${esc(x?x.name:'')}" placeholder="e.g. Abebe, my brother, the shop" autocomplete="off">
+  <label>Amount (ETB)</label><input id="fd_a" value="${x?fmtIn(x.amt):''}" inputmode="decimal" placeholder="0.00" autocomplete="off">
+  <label>What is it?</label>
+  <div class="chips fchips" id="fd_dir" style="margin:4px 0 10px">
+    <button type="button" class="chip ${dir==='lent'?'on':''}" data-v="lent">Credit · I lent it<br><small>they owe me</small></button>
+    <button type="button" class="chip ${dir!=='lent'?'on':''}" data-v="borrow">Debt · I borrowed it<br><small>I owe them</small></button>
+  </div>
+  <label>Note (optional)</label><input id="fd_t" value="${esc(x&&x.note?x.note:'')}" placeholder="e.g. for rent, lunch money" autocomplete="off">
+  <div class="btns" style="margin-top:14px"><button class="btn small" id="fd_c">Cancel</button>${x?'<button class="btn danger small" id="fd_d">Delete</button>':''}<button class="btn main small" id="fd_o">Save</button></div></div>`;
+  document.body.append(o);
+  let pick=dir;
+  o.querySelectorAll('#fd_dir [data-v]').forEach(b=>b.onclick=()=>{pick=b.dataset.v;o.querySelectorAll('#fd_dir [data-v]').forEach(z=>z.classList.toggle('on',z===b))});
+  o.querySelector('#fd_c').onclick=()=>o.remove();
+  const d=o.querySelector('#fd_d');
+  if(d)d.onclick=()=>{const f=F();f.del[x.id]=Date.now();f.debts=f.debts.filter(z=>z.id!==x.id);save();o.remove();render();flash('Deleted')};
+  o.querySelector('#fd_o').onclick=()=>{
+    const name=o.querySelector('#fd_n').value.trim(),amt=parseFloat(o.querySelector('#fd_a').value.replace(/,/g,'')),note=o.querySelector('#fd_t').value.trim().slice(0,40);
+    if(!name){o.querySelector('#fd_n').focus();return}
+    if(!isFinite(amt)||amt<=0){o.querySelector('#fd_a').focus();return}
+    const f=F();
+    if(x){Object.assign(x,{name:name.slice(0,40),amt,dir:pick,note,u:Date.now()})}
+    else f.debts.push({id:'d'+uid(),name:name.slice(0,40),amt,dir:pick,note,u:Date.now()});
+    save();o.remove();render();flash(pick==='lent'?'Saved as credit':'Saved as debt');
+  };
+  commaIn(o.querySelector('#fd_a'));
+  setTimeout(()=>o.querySelector('#fd_n').focus(),60);
 }
 function finSubAsk(sub){
   let o=document.getElementById('finsub');if(o)o.remove();
@@ -926,7 +978,7 @@ function vAdvice(){
     <div class="card glass" style="margin-top:12px">${A.tips.slice(0,3).map(t=>`<div class="tip ${t[0]}"><i></i><span>${esc(MT(t[1]))}</span></div>`).join('')}</div>`;
   }else{
     const rec=A.rec.length?`<h2>Looks recurring</h2><div class="card glass">${A.rec.map((r,i)=>`<div class="frow"><div class="fm"><div class="ft">${esc(r.name)}</div><div class="fs">~ETB ${M(ETB(r.amt))} ${r.per==='week'?'weekly':'monthly'} · next ~${fmtD(r.next)}</div></div><button class="chip on" data-fadd="${i}">+ Add</button></div>`).join('')}</div>`:'';
-    body=`${subCardHTML(payTot()>0?payTot():A.mIn)}${rec}`;
+    body=`${subCardHTML(payTot()>0?payTot():A.mIn)}${debtCardHTML()}${rec}`;
   }
   return `${backBtn('home','Master card')}<h1>${ic('activity',26)}Smart advisor</h1><p class="sub">Your money, explained simply</p>${seg}${body}
   <p class="fcap" style="margin:12px 8px 0;text-align:center">Estimates from your SMS, not financial advice.</p>`;
@@ -1171,6 +1223,9 @@ $('#app').addEventListener('click',async e=>{
   if(fx){if(confirm('Delete this transaction?')){const f=F();f.del[fx.dataset.ftx]=Date.now();f.tx=f.tx.filter(t=>t.id!==fx.dataset.ftx);save();render()}return}
   if(T.closest('[data-fsetup]')){e.preventDefault();tab='settings';render();setTimeout(()=>{const d=document.getElementById('finsetup');if(d){d.open=true;d.scrollIntoView({block:'start'})}},60);return}
   if(T.closest('[data-fskip]')){finSkipped();return}
+  if(T.closest('[data-dadd]')){debtAsk();return}
+  const dse=T.closest('[data-dsettle]');if(dse){const f=F(),x=f.debts.find(z=>z.id===dse.dataset.dsettle);if(x){f.del[x.id]=Date.now();f.debts=f.debts.filter(z=>z.id!==x.id);save();render();flash(x.dir==='lent'?'Marked as paid back ✓':'Marked as paid ✓')}return}
+  const dde=T.closest('[data-dedit]');if(dde){const x=F().debts.find(z=>z.id===dde.dataset.dedit);if(x)debtAsk(x);return}
   if(T.closest('[data-fsubadd]')){finSubAsk();return}
   const keep=fn=>{const y=scrollY;fn();render();scrollTo(0,y)};
   if(T.closest('[data-fwi]')){finWhatIf();return}
