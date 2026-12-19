@@ -151,8 +151,47 @@ if(navigator.serviceWorker){
 }
 
 /* ---------- quick card (tapping a notification, and the iPhone way of using the buttons) ---------- */
+/* tapping a finance notification: a small Money card with the day's numbers, animated */
+const fn0=v=>Math.round(Number(v)||0).toLocaleString('en-US');
+function finCard(id){
+  const s=typeof window.finSummary==='function'?window.finSummary():null;
+  let o=document.getElementById('pushq');if(o)o.remove();
+  o=document.createElement('div');o.id='pushq';
+  const head=String(id).startsWith('fin_over')?'Over today’s plan':String(id).startsWith('fin_am')?'Today’s money plan':'Money today';
+  if(!s){
+    o.innerHTML=`<div class="pq glass"><div class="pqh">${ic('bell',16)}<span>Money</span></div>
+      <div class="pqt">Your money</div><div class="pqs">Open Finance to see today’s numbers.</div>
+      <button class="pqb main" data-q="open">Open Finance</button><button class="pqx" data-q="close">Close</button></div>`;
+  }else{
+    const tone=s.over?'bad':s.pct>=80?'warn':'good';
+    o.innerHTML=`<div class="pq glass fq ${tone}"><div class="pqh">${ic('bell',16)}<span>${esc(head)}</span></div>
+      <div class="fqbig"><b data-count="${Math.round(s.spent)||0}">0</b><small>ETB spent today</small></div>
+      <div class="fqbar"><i data-w="${s.pct}"></i></div>
+      <div class="fqpct"><span>${s.pct}% of today’s quota</span><span>${s.over?'Over by ETB '+fn0(-s.left):'ETB '+fn0(s.left)+' left'}</span></div>
+      <div class="fqgrid">
+        <div><small>Today’s quota</small><b>ETB ${fn0(s.allow)}</b></div>
+        <div><small>Days left in plan</small><b>${s.days}</b></div>
+        ${s.tomorrow!=null?`<div><small>Tomorrow’s quota</small><b>ETB ${fn0(s.tomorrow)}</b></div>`:''}
+        ${s.runway!=null?`<div><small>Money lasts</small><b>~${Math.floor(s.runway)} days</b></div>`:''}
+      </div>
+      <button class="pqb main" data-q="open">Open Finance</button><button class="pqx" data-q="close">Close</button></div>`;
+  }
+  document.body.append(o);
+  o.onclick=e=>{
+    if(e.target===o){o.remove();return}
+    const b=e.target.closest('[data-q]');if(!b)return;
+    o.remove();
+    if(b.dataset.q==='open'){tab='finance';curList=null;render();scrollTo({top:0})}
+  };
+  if(s){
+    const c=o.querySelector('[data-count]'),bar=o.querySelector('.fqbar i'),target=+c.dataset.count,t0=performance.now(),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const step=t=>{const k=reduce?1:Math.min(1,(t-t0)/900),e2=1-Math.pow(1-k,3);c.textContent=fn0(target*e2);if(k<1)requestAnimationFrame(step)};
+    requestAnimationFrame(step);
+    setTimeout(()=>{bar.style.width=bar.dataset.w+'%'},120);
+  }
+}
 function quick(id){
-  if(String(id).startsWith('fin_')){tab='finance';curList=null;render();scrollTo({top:0});return}
+  if(String(id).startsWith('fin_')){finCard(id);return}
   const t=S.tasks.find(x=>x.id===id);
   if(!t){return}
   let o=document.getElementById('pushq');if(o)o.remove();
@@ -237,6 +276,25 @@ css.textContent=`
 .pqb:active{transform:scale(.98)}
 .pqr{display:flex;gap:8px}
 .nwl{list-style:none;padding:0;margin:0;display:grid;gap:8px}.nwl li{display:flex;gap:8px;font-size:14px;align-items:flex-start}.nwl .ic{color:#2f9e6a;flex:none;margin-top:2px}
+.fqbig{text-align:center;margin:2px 0 12px}
+.fqbig b{display:block;font-size:36px;font-weight:900;letter-spacing:-.5px;color:#3a2a30;animation:fqpop .5s .05s both}
+.fqbig small{font-size:12px;color:var(--muted);font-weight:700}
+.fqbar{height:14px;border-radius:99px;background:rgba(80,40,50,.08);overflow:hidden}
+.fqbar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#8ee6a8,#2f9e6a);transition:width 1.1s cubic-bezier(.2,.8,.2,1);background-size:200% 100%;animation:fqshine 2.4s linear infinite}
+.fq.warn .fqbar i{background:linear-gradient(90deg,#ffd23f,#f59f00)}
+.fq.bad .fqbar i{background:linear-gradient(90deg,#ff8fa2,#e03131);animation:fqpulse 1.2s ease-in-out infinite}
+.fqpct{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:6px 0 10px;font-weight:700}
+.fqgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.fqgrid div{background:rgba(255,255,255,.75);border-radius:12px;padding:8px 10px;animation:fqin .4s both}
+.fqgrid div:nth-child(2){animation-delay:.08s}.fqgrid div:nth-child(3){animation-delay:.16s}.fqgrid div:nth-child(4){animation-delay:.24s}
+.fqgrid small{display:block;font-size:11px;color:var(--muted);font-weight:700}
+.fqgrid b{font-size:14px;color:#3a2a30}
+.fq.bad .fqbig b{color:#e03131}.fq.warn .fqbig b{color:#b7791f}.fq.good .fqbig b{color:#2f9e6a}
+@keyframes fqpop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes fqin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fqshine{from{background-position:0 0}to{background-position:200% 0}}
+@keyframes fqpulse{50%{box-shadow:0 0 0 6px rgba(224,49,49,.18)}}
+@media (prefers-reduced-motion: reduce){.fq *{animation:none!important;transition:none!important}}
 .pqx{width:100%;border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:var(--muted);padding:9px 0 3px;cursor:pointer}
 `;
 document.head.appendChild(css);
