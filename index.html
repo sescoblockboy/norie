@@ -741,6 +741,7 @@ function setPhoto(file){
 function timeWord(){const h=new Date().getHours();return h>=5&&h<12?'Good morning,':h>=12&&h<17?'Good afternoon,':h>=17&&h<22?'How was your day,':'Still up,'}
 let helloT,helloC;
 function showHello(keep){
+  if(tab==='finance')return;   /* the big greeting face stays off the Finance tab */
   clearTimeout(helloC);
   $('#hello').innerHTML=`<button class="x hx" aria-label="Close">✕</button><div class="hwrap"><div class="hello-av">${avatarHTML()}</div><div class="hbub off" id="hbub"></div></div>`;
   RBc=null;
