@@ -65,9 +65,11 @@ function bankOf(from,text){
   /* each bank's own signature wins (an Awash message can mention "Commercial Bank of Ethiopia" as the sender of the money) */
   if(BANKS.cbe&&/banking with cbe|cbe\.com\.et|mbreciept/i.test(tx))return 'cbe';
   if(BANKS.awash&&/awash[_ ]?bank|awashbank|call 8980/i.test(tx))return 'awash';
+  if(BANKS.dashen&&/dashen\s*bank\s*-\s*always one step/i.test(tx))return 'dashen';
   if(BANKS.abyssinia&&/bank\s*of\s*abyssinia|bankofabyssinia|abyssiniabank|\bBoA\b/.test(tx))return 'abyssinia';
   /* a bank named after "from / to / via" is the OTHER side of a transfer (telebirr -> CBE), not the bank that sent this SMS */
-  const mine=k=>{const re=new RegExp(BANKS[k].t.source,'gi');let m;while((m=re.exec(tx))){if(!/\b(?:from|to|via|through|into|with)\s+(?:your\s+|my\s+|the\s+)?(?:own\s+)?$/i.test(tx.slice(Math.max(0,m.index-16),m.index)))return m.index}return -1};
+  const COUNTER=/(?:\b(?:from|to|via|through|into|with)\b|\bother\s+bank\b)\s*(?:(?:your|my|the|own|other)\s+)?(?:[A-Za-z]+\s+){0,3}\(?\s*$/i;
+  const mine=k=>{const re=new RegExp(BANKS[k].t.source,'gi');let m;while((m=re.exec(tx))){if(!COUNTER.test(tx.slice(Math.max(0,m.index-40),m.index)))return m.index}return -1};
   const hasOwn=Object.keys(BANKS).filter(k=>mine(k)>=0);
   if(hasOwn.length===1)return hasOwn[0];
   if(BANKS.cbe&&!hasOwn.length&&/\bacc(?:oun)?t\s*(?:no\.?\s*)?:?\s*\d\*{2,}\d+|\b1\*{3,}\d{3,}/i.test(tx))return 'cbe';
@@ -878,14 +880,23 @@ function coachHTML(){
 /* ---------- finance notifications (sent with push, so they arrive with Norie closed) ---------- */
 const fnGet=()=>Object.assign({morning:true,evening:true,over:true,subs:true},S.settings.finNote||{});
 const atLocal=(h,m,dayAdd)=>{const d=new Date();d.setDate(d.getDate()+(dayAdd||0));d.setHours(h,m,0,0);return d.getTime()};
+/* a text progress bar for notifications (10 blocks) */
+const finBar=p=>{const k=Math.round(Math.max(0,Math.min(100,p))/10);return '▰'.repeat(k)+'▱'.repeat(10-k)};
+const pctOf=P=>P?(P.allow>0?Math.max(0,Math.min(100,Math.round(P.netToday/P.allow*100))):(P.netToday>0?100:0)):0;
+/* numbers the Money card shows when a finance notification is tapped */
+window.finSummary=function(){
+  let C=null;try{C=coach()}catch(_){return null}
+  const P=C&&C.P,A=C&&C.A;if(!P)return null;
+  return{spent:P.spentToday,allow:P.allow,left:P.leftToday,pct:pctOf(P),days:P.daysLeft,tomorrow:P.tomorrow,runway:A&&A.runway!=null?A.runway:null,over:P.leftToday<0};
+};
 window.finPushJobs=function(){
   if(!F().tx.length)return[];
   const n=fnGet(),now=Date.now(),tz=new Date().getTimezoneOffset(),out=[];
   let C=null;try{C=coach()}catch(_){return[]}
   const P=C.P,A=C.A,next=(h,m)=>{let t=atLocal(h,m,0);if(t<=now)t=atLocal(h,m,1);return t};
-  if(n.morning&&P){const at=next(8,0);out.push({id:'fin_am',stamp:at,at,nag:0,tz,title:'Today’s money plan',body:`You can spend about ETB ${ETB0(P.allow)} today. ${A.runway!=null?'Money lasts ~'+Math.floor(A.runway)+' days at this pace.':''}`,rep:null})}
-  if(n.evening){const at=next(20,0);out.push({id:'fin_pm',stamp:at,at,nag:0,tz,title:'Your day in money',body:'Tap to see what you spent today and tomorrow’s plan.',rep:null})}
-  if(n.over&&P&&P.leftToday<0){const at=now+60000,st=sod(now);out.push({id:'fin_over',stamp:st,at,nag:0,tz,title:'Over today’s plan',body:`You are ETB ${ETB0(-P.leftToday)} over today. Try to spend nothing more today.`,rep:null})}
+  if(n.morning&&P){const at=next(8,0);out.push({id:'fin_am',stamp:at,at,nag:0,tz,title:'Today’s money plan',body:`Today’s quota: ETB ${ETB0(P.allow)}\n${finBar(0)} nothing spent yet\n${P.daysLeft} day${P.daysLeft===1?'':'s'} left in your plan${A.runway!=null?' · money lasts ~'+Math.floor(A.runway)+' days':''}\nTap for details`,rep:null})}
+  if(n.evening){const at=next(20,0);out.push({id:'fin_pm',stamp:at,at,nag:0,tz,title:'Your day in money',body:P?`Spent today: ETB ${ETB0(P.spentToday)} of ETB ${ETB0(P.allow)}\n${finBar(pctOf(P))} ${pctOf(P)}% of today’s quota\n${P.leftToday>=0?'ETB '+ETB0(P.leftToday)+' still to spend today':'Over by ETB '+ETB0(-P.leftToday)}${P.tomorrow!=null?'\nTomorrow’s quota: ETB '+ETB0(P.tomorrow):''}\nTap for details`:'Tap to see what you spent today and tomorrow’s plan.',rep:null})}
+  if(n.over&&P&&P.leftToday<0){const at=now+60000,st=sod(now);out.push({id:'fin_over',stamp:st,at,nag:0,tz,title:'Over today’s plan',body:`Over by ETB ${ETB0(-P.leftToday)} today\n${finBar(100)} today’s quota is used up\nSpend nothing more today to get back on track.\nTap for details`,rep:null})}
   if(n.subs)A.rec.filter(r=>r.next>now&&r.next-now<3*DAY).slice(0,3).forEach((r,i)=>{const d=new Date(r.next-DAY);d.setHours(9,0,0,0);const at=Math.max(now+60000,d.getTime());out.push({id:'fin_sub'+i,stamp:sod(r.next),at,nag:0,tz,title:'Payment coming up',body:`${r.name} usually takes ~ETB ${ETB0(r.amt)} around ${dayLabel(r.next)}.`,rep:null})});
   return out;
 };
