@@ -516,15 +516,16 @@ function debtCardHTML(){
   const toMe=debtSum(cr),me=debtSum(db),net=toMe-me;
   const row=d=>`<div class="frow" data-dedit="${d.id}"><div class="fm"><div class="ft">${esc(d.name)}</div><div class="fs">${esc(d.note||(d.dir==='lent'?'You lent this':'You borrowed this'))}</div></div><div class="fa ${d.dir==='lent'?'pos':'neg'}">${M(ETB0(d.amt))}</div></div><div class="dsett"><button class="chip" data-dsettle="${d.id}">${d.dir==='lent'?'They paid me back':'I paid them back'}</button></div>`;
   const none=t=>`<p class="fcap" style="margin:4px 2px 8px">${t}</p>`;
+  const addUp=a=>`<div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:8px 2px 12px;padding-top:9px;border-top:1px dashed rgba(80,40,50,.18)"><small style="font-size:12px;color:var(--muted);font-weight:700">${a.length} ${a.length===1?'person':'people'} · add-up</small><span style="font-size:12.5px;color:var(--muted);word-break:break-word">${a.map(d=>ETB0(d.amt)).join(' + ')} = <b style="color:#3a2a30">ETB ${ETB0(debtSum(a))}</b></span></div>`;
   return `<div class="fsub glass">
     <div class="fsh"><b class="lb">${ic('activity',16)}Debt &amp; credit</b><button class="chip on" data-dadd>+ Add</button></div>
     <p class="fcap" style="margin:2px 2px 10px"><b>Credit</b> = money people owe <i>you</i>. <b>Debt</b> = money <i>you</i> owe people.</p>
     <div class="fspr"><div><small>Credit · they owe you</small><b class="pos">${M('ETB '+ETB0(toMe))}</b></div><div><small>Debt · you owe</small><b class="neg">${M('ETB '+ETB0(me))}</b></div></div>
     <p class="fcap" style="margin:8px 2px 6px">${!ds.length?'Nothing recorded yet.':net>=0?`Overall, people owe you <b class="pos">${M('ETB '+ETB0(net))}</b> more than you owe.`:`Overall, you owe <b class="neg">${M('ETB '+ETB0(-net))}</b> more than people owe you.`}</p>
     <div class="hl" style="margin:10px 0 6px"><b>Credit: people who owe you</b></div>
-    ${cr.length?cr.map(row).join(''):none('Nobody owes you money.')}
+    ${cr.length?cr.map(row).join('')+addUp(cr):none('Nobody owes you money.')}
     <div class="hl" style="margin:12px 0 6px"><b>Debt: people you owe</b></div>
-    ${db.length?db.map(row).join(''):none('You don’t owe anyone.')}
+    ${db.length?db.map(row).join('')+addUp(db):none('You don’t owe anyone.')}
   </div>`;
 }
 function debtAsk(x){
