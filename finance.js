@@ -514,18 +514,23 @@ const debtSum=a=>a.reduce((t,d)=>t+(+d.amt||0),0);
 function debtCardHTML(){
   const ds=F().debts||[],cr=ds.filter(d=>d.dir==='lent'),db=ds.filter(d=>d.dir!=='lent');
   const toMe=debtSum(cr),me=debtSum(db),net=toMe-me;
-  const row=d=>`<div class="frow" data-dedit="${d.id}"><div class="fm"><div class="ft">${esc(d.name)}</div><div class="fs">${esc(d.note||(d.dir==='lent'?'You lent this':'You borrowed this'))}</div></div><div class="fa ${d.dir==='lent'?'pos':'neg'}">${M(ETB0(d.amt))}</div></div><div class="dsett"><button class="chip" data-dsettle="${d.id}">${d.dir==='lent'?'They paid me back':'I paid them back'}</button></div>`;
-  const none=t=>`<p class="fcap" style="margin:4px 2px 8px">${t}</p>`;
-  const addUp=a=>`<div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:8px 2px 12px;padding-top:9px;border-top:1px dashed rgba(80,40,50,.18)"><small style="font-size:12px;color:var(--muted);font-weight:700">${a.length} ${a.length===1?'person':'people'} · add-up</small><span style="font-size:12.5px;color:var(--muted);word-break:break-word">${a.map(d=>ETB0(d.amt)).join(' + ')} = <b style="color:#3a2a30">ETB ${ETB0(debtSum(a))}</b></span></div>`;
-  return `<div class="fsub glass">
-    <div class="fsh"><b class="lb">${ic('activity',16)}Debt &amp; credit</b><button class="chip on" data-dadd>+ Add</button></div>
-    <p class="fcap" style="margin:2px 2px 10px"><b>Credit</b> = money people owe <i>you</i>. <b>Debt</b> = money <i>you</i> owe people.</p>
-    <div class="fspr"><div><small>Credit · they owe you</small><b class="pos">${M('ETB '+ETB0(toMe))}</b></div><div><small>Debt · you owe</small><b class="neg">${M('ETB '+ETB0(me))}</b></div></div>
-    <p class="fcap" style="margin:8px 2px 6px">${!ds.length?'Nothing recorded yet.':net>=0?`Overall, people owe you <b class="pos">${M('ETB '+ETB0(net))}</b> more than you owe.`:`Overall, you owe <b class="neg">${M('ETB '+ETB0(-net))}</b> more than people owe you.`}</p>
-    <div class="hl" style="margin:10px 0 6px"><b>Credit: people who owe you</b></div>
-    ${cr.length?cr.map(row).join('')+addUp(cr):none('Nobody owes you money.')}
-    <div class="hl" style="margin:12px 0 6px"><b>Debt: people you owe</b></div>
-    ${db.length?db.map(row).join('')+addUp(db):none('You don’t owe anyone.')}
+  const row=d=>{const k=d.dir==='lent';return `<div class="dr" data-dedit="${d.id}">
+    <div class="dav ${k?'in':'out'}">${esc((d.name||'?').trim()[0]||'?').toUpperCase()}</div>
+    <div class="dm"><b>${esc(d.name)}</b>${d.note?`<small>${esc(d.note)}</small>`:''}</div>
+    <div class="damt ${k?'in':'out'}">${M(ETB0(d.amt))}</div>
+    <button class="dok" data-dsettle="${d.id}" aria-label="Paid back">✓</button></div>`};
+  const list=(a,title,empty,k)=>`<div class="dlh"><span>${title}</span>${a.length?`<span>${a.length}</span>`:''}</div>
+    ${a.length?a.map(row).join('')+`<div class="dtot"><span>Total</span><b class="${k}">${M('ETB '+ETB0(debtSum(a)))}</b></div>`:`<div class="dnone">${empty}</div>`}`;
+  return `<div class="fsub glass dcard">
+    <div class="dhead"><b>People &amp; money</b><button class="dadd" data-dadd>+ Add</button></div>
+    <div class="dsum">
+      <div class="in"><small>They owe me</small><b>${M(ETB0(toMe))}</b></div>
+      <div class="out"><small>I owe</small><b>${M(ETB0(me))}</b></div>
+    </div>
+    ${ds.length?`<div class="dnet ${net>=0?'in':'out'}">${net===0?'You’re even':net>0?`You’re up <b>${M('ETB '+ETB0(net))}</b>`:`You’re down <b>${M('ETB '+ETB0(-net))}</b>`}</div>`:''}
+    ${list(cr,'They owe me','No one owes you','in')}
+    ${list(db,'I owe','You don’t owe anyone','out')}
+    ${ds.length?'<div class="dtip">Tap ✓ when it’s paid back · tap a name to edit</div>':''}
   </div>`;
 }
 function debtAsk(x){
@@ -533,13 +538,13 @@ function debtAsk(x){
   o=document.createElement('div');o.id='finDebt';
   o.style.cssText='position:fixed;inset:0;z-index:70;background:rgba(80,40,50,.35);display:grid;place-items:center;padding:20px';
   const dir=x?(x.dir==='lent'?'lent':'borrow'):'lent';
-  o.innerHTML=`<div class="glass" style="background:#fffaf3;padding:18px;width:min(380px,100%)"><b style="font-size:18px">${x?'Edit debt or credit':'New debt or credit'}</b>
+  o.innerHTML=`<div class="glass" style="background:#fffaf3;padding:18px;width:min(380px,100%)"><b style="font-size:18px">${x?'Edit':'Add a person'}</b>
   <label>Who is it with?</label><input id="fd_n" value="${esc(x?x.name:'')}" placeholder="e.g. Abebe, my brother, the shop" autocomplete="off">
   <label>Amount (ETB)</label><input id="fd_a" value="${x?fmtIn(x.amt):''}" inputmode="decimal" placeholder="0.00" autocomplete="off">
   <label>What is it?</label>
   <div class="chips fchips" id="fd_dir" style="margin:4px 0 10px">
-    <button type="button" class="chip ${dir==='lent'?'on':''}" data-v="lent">Credit · I lent it<br><small>they owe me</small></button>
-    <button type="button" class="chip ${dir!=='lent'?'on':''}" data-v="borrow">Debt · I borrowed it<br><small>I owe them</small></button>
+    <button type="button" class="chip ${dir==='lent'?'on':''}" data-v="lent">They owe me<br><small>I lent money</small></button>
+    <button type="button" class="chip ${dir!=='lent'?'on':''}" data-v="borrow">I owe them<br><small>I borrowed money</small></button>
   </div>
   <label>Note (optional)</label><input id="fd_t" value="${esc(x&&x.note?x.note:'')}" placeholder="e.g. for rent, lunch money" autocomplete="off">
   <div class="btns" style="margin-top:14px"><button class="btn small" id="fd_c">Cancel</button>${x?'<button class="btn danger small" id="fd_d">Delete</button>':''}<button class="btn main small" id="fd_o">Save</button></div></div>`;
@@ -556,7 +561,7 @@ function debtAsk(x){
     const f=F();
     if(x){Object.assign(x,{name:name.slice(0,40),amt,dir:pick,note,u:Date.now()})}
     else f.debts.push({id:'d'+uid(),name:name.slice(0,40),amt,dir:pick,note,u:Date.now()});
-    save();o.remove();render();flash(pick==='lent'?'Saved as credit':'Saved as debt');
+    save();o.remove();render();flash(pick==='lent'?'Saved: they owe you':'Saved: you owe them');
   };
   commaIn(o.querySelector('#fd_a'));
   setTimeout(()=>o.querySelector('#fd_n').focus(),60);
@@ -1345,6 +1350,25 @@ css.textContent=`
 .fsum{display:flex;padding:12px 6px;margin:2px 0 8px}
 .fs1{flex:1;text-align:center;min-width:0}.fs1 small{display:block;font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
 .fs1 b{font-size:15px;font-variant-numeric:tabular-nums}
+.dcard{padding:14px}
+.dhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.dhead b{font-size:15px}
+.dadd{border:0;border-radius:99px;padding:6px 12px;font:inherit;font-weight:800;font-size:12.5px;background:var(--ink,#3a2a30);color:#fff;cursor:pointer}
+.dsum{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dsum>div{border-radius:14px;padding:10px 12px}
+.dsum .in{background:#e7f7ee}.dsum .out{background:#fdecee}
+.dsum small{display:block;font-size:11.5px;font-weight:700;color:var(--muted)}
+.dsum b{font-size:20px;font-variant-numeric:tabular-nums}.dsum .in b{color:#23875a}.dsum .out b{color:#c83a52}
+.dnet{text-align:center;font-size:12.5px;color:var(--muted);margin:8px 0 2px}.dnet.in b{color:#23875a}.dnet.out b{color:#c83a52}
+.dlh{display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:14px 2px 4px}
+.dr{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid rgba(80,40,50,.07);cursor:pointer}
+.dav{width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px}
+.dav.in{background:#e7f7ee;color:#23875a}.dav.out{background:#fdecee;color:#c83a52}
+.dm{flex:1;min-width:0}.dm b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dm small{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.damt{font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}.damt.in{color:#23875a}.damt.out{color:#c83a52}
+.dok{width:28px;height:28px;flex:none;border-radius:50%;border:1.5px solid rgba(80,40,50,.2);background:#fff;color:var(--muted);font-size:13px;cursor:pointer}
+.dtot{display:flex;justify-content:space-between;padding:8px 2px 0;font-size:13px;color:var(--muted);font-weight:700}.dtot b.in{color:#23875a}.dtot b.out{color:#c83a52}
+.dnone{font-size:12.5px;color:var(--muted);padding:4px 2px 2px}
+.dtip{font-size:11px;color:var(--muted);text-align:center;margin-top:12px}
 .fsub{padding:13px 14px 8px;margin:0 0 8px}
 .fsh{display:flex;align-items:center;justify-content:space-between}.fsh .lb{font-size:14px}.fsh .lb .ic{color:var(--pink)}
 .fsh .chip{padding:7px 12px;font-size:13px}

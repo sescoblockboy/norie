@@ -861,7 +861,7 @@ let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){hiddenAt=Date.now();flushBeacon();return}
   loadFromGas();tick();if(!isTyping()&&!sheetOpen()&&tab!=='draw')render();
-  if(S.settings.greet&&hiddenAt&&Date.now()-hiddenAt>30*60000)showHello();
+  /* intro greeting removed */
 });
 addEventListener('online',()=>{loadFromGas();if(hasCloud())schedulePush()});
 setInterval(()=>{if(!document.hidden&&!isTyping()&&!sheetOpen())loadFromGas()},8000);
@@ -2462,7 +2462,7 @@ if(hasCloud()&&(isDirty()||(!getCloudAt()&&S.tasks.length))){setDirty(true);sche
 render();tick();loadFromGas();
 const fromLink=openFromHash();
 initNorie();
-if(!fromLink&&S.settings.greet!==false)showHello();
+/* intro greeting removed */
 </script>
 <script src="finance.js"></script>
 <script src="cloud.js"></script>
