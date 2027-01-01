@@ -10,8 +10,8 @@ android {
         applicationId 'et.norie.sms'
         minSdk 24
         targetSdk 34
-        versionCode 2
-        versionName '1.1'
+        versionCode 3
+        versionName '1.2'
     }
 
     // A fixed key so every new build installs over the old one (sideloaded app, not for the Play Store).
