@@ -2,6 +2,7 @@ package et.norie.sms;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.os.Build;
@@ -33,6 +34,9 @@ public class MainActivity extends Activity {
     static final int PINK = 0xFFF4687F, INK = 0xFF3A2A2E, MUTED = 0xFF8A7478, CREAM = 0xFFFFF8EE;
     private TextView status;
     private EditText keyBox;
+    private Button bKey, bSms, bNote, bBat, bAuto;
+    private TextView hKey, hSms, hNote, hBat, hAuto;
+    private boolean askedAuto, askedBat, askedSms;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     @Override
@@ -75,18 +79,28 @@ public class MainActivity extends Activity {
                 if (t != null) keyBox.setText(t.toString().trim());
             }
         }), weight());
-        row.addView(button("Save key", true, v -> { Store.setKey(this, keyBox.getText().toString()); toast("Key saved"); sendNow(); }), weight());
+        bKey = button("Save key", true, v -> {
+            String k = keyBox.getText().toString().trim();
+            if (k.isEmpty()) { toast("Paste your key first"); return; }
+            Store.setKey(this, k); toast("Key saved"); sendNow(); paint();
+        });
+        row.addView(bKey, weight());
         col.addView(row);
+        col.addView(hKey = help("In Norie open Settings → Finance setup → Android → Connect. That fills the key in for you. Or copy the key there and tap Paste, then Save key."));
 
         col.addView(label("2. Allow SMS"));
-        col.addView(button("Allow reading bank SMS", true, v -> askSms()));
-        col.addView(small("If Android says “Restricted setting”: open App info → ⋮ (top right) → Allow restricted settings, then try again."));
+        col.addView(bSms = button("Allow reading bank SMS", true, v -> askSms()));
+        col.addView(hSms = help("Tap the button, then tap Allow. If Android says “Restricted setting”: open App info → ⋮ (top right) → Allow restricted settings, then tap the button again."));
 
-        col.addView(label("3. Keep it running in the background"));
-        col.addView(button("Allow running in background", true, v -> askBattery()));
-        col.addView(small("Tap “Allow”. This stops battery saver from closing Norie SMS."));
-        col.addView(button("Turn on Auto-start", false, v -> openAutoStart()));
-        col.addView(small(autoStartTip()));
+        col.addView(label("3. Allow notifications"));
+        col.addView(bNote = button("Allow notifications", true, v -> askNote()));
+        col.addView(hNote = help("Tap Allow. Norie shows one quiet notification so your phone doesn’t close it."));
+
+        col.addView(label("4. Keep it running in the background"));
+        col.addView(bBat = button("Allow running in background", true, v -> askBattery()));
+        col.addView(hBat = help("Tap the button, then tap Allow. This stops battery saver from closing Norie SMS."));
+        col.addView(bAuto = button("Turn on Auto-start", true, v -> { askedAuto = true; openAutoStart(); }));
+        col.addView(hAuto = help(autoStartTip()));
         col.addView(small("Don’t swipe Norie SMS away from recent apps. You can lock it there: open recent apps, hold Norie SMS, tap the lock."));
 
         col.addView(label("Tools"));
@@ -103,8 +117,6 @@ public class MainActivity extends Activity {
         setContentView(sv);
         handleLink(getIntent());
         UploadJob.schedulePeriodic(this);
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 8);
         WatchService.start(this);
     }
 
@@ -115,11 +127,34 @@ public class MainActivity extends Activity {
 
     private void askBattery() {
         if (batteryFree()) { toast("Already allowed ✓"); return; }
+        askedBat = true;
         try { startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()))); }
         catch (Exception e) {
             try { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }
             catch (Exception e2) { appInfo(); }
         }
+    }
+
+    private boolean noteOk() {
+        return Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void askNote() {
+        if (noteOk()) { toast("Already allowed ✓"); return; }
+        if (Store.sp(this).getBoolean("noteAsked", false) && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
+            guide("Allow notifications in settings", "1. Tap Open settings\n2. Tap Notifications\n3. Turn on Allow notifications\n4. Come back here");
+            return;
+        }
+        Store.sp(this).edit().putBoolean("noteAsked", true).apply();
+        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 8);
+    }
+
+    private boolean autoOk() { return Store.sp(this).getBoolean("autoDone", false); }
+
+    private void guide(String title, String steps) {
+        new AlertDialog.Builder(this).setTitle(title).setMessage(steps)
+            .setPositiveButton("Open settings", (d, w) -> appInfo())
+            .setNegativeButton("Later", null).show();
     }
 
     private void appInfo() {
@@ -171,7 +206,22 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent i) { super.onNewIntent(i); handleLink(i); }
 
     @Override
-    protected void onResume() { super.onResume(); paint(); if (hasSms() && !Store.key(this).isEmpty()) sendNow(); }
+    protected void onResume() {
+        super.onResume();
+        if (askedAuto) {
+            askedAuto = false;
+            new AlertDialog.Builder(this).setTitle("Did you turn on Auto-start?")
+                .setMessage("Did you find Norie SMS and switch it on?")
+                .setPositiveButton("Yes, it’s on", (d, w) -> { Store.sp(this).edit().putBoolean("autoDone", true).apply(); toast("Great ✓"); paint(); })
+                .setNegativeButton("Not yet", (d, w) -> guide("Turn on Auto-start", autoStartTip() + "\n\nIf you can’t find it: tap Open settings → Battery → Unrestricted (or Allow background activity)."))
+                .show();
+        }
+        if (askedBat) {
+            askedBat = false;
+            if (!batteryFree()) guide("Allow running in background",
+                "It’s not allowed yet. Do this:\n\n1. Tap Open settings\n2. Tap Battery (or App battery usage)\n3. Choose Unrestricted / Don’t optimize / No restrictions\n4. Come back here");
+        }
+        paint(); if (hasSms() && !Store.key(this).isEmpty()) sendNow(); }
 
     private void handleLink(Intent i) {
         Uri u = i == null ? null : i.getData();
@@ -193,12 +243,22 @@ public class MainActivity extends Activity {
     }
 
     private void askSms() {
+        if (hasSms()) { toast("Already allowed ✓"); return; }
+        if (Store.sp(this).getBoolean("smsAsked", false) && !shouldShowRequestPermissionRationale(Manifest.permission.READ_SMS)) {
+            guide("Allow SMS in settings",
+                "Android won’t show the pop-up again. Do this:\n\n1. Tap Open settings\n2. Tap Permissions → SMS → Allow\n3. If SMS is greyed out: tap ⋮ (top right) → Allow restricted settings, then try step 2 again\n4. Come back here");
+            return;
+        }
+        Store.sp(this).edit().putBoolean("smsAsked", true).apply();
+        askedSms = true;
         requestPermissions(new String[]{Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_SMS}, 7);
     }
 
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
+        if (code == 8) { if (noteOk()) { WatchService.start(this); toast("Notifications allowed ✓"); } paint(); return; }
+        if (code == 7 && !hasSms() && askedSms) { askedSms = false; guide("SMS not allowed yet", "Norie can’t see bank SMS without this.\n\n1. Tap Open settings\n2. Permissions → SMS → Allow\n3. If it’s greyed out: ⋮ (top right) → Allow restricted settings, then step 2\n4. Come back here"); }
         if (hasSms()) { WatchService.start(this); toast("SMS allowed ✓"); new Thread(() -> { Inbox.scan(getApplicationContext(), 3); ui.post(this::sendNow); }).start(); }
         paint();
     }
@@ -214,15 +274,30 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    private void mark(Button b, TextView h, boolean done, String todo, String ok) {
+        if (b == null) return;
+        b.setText(done ? "✓  " + ok : todo);
+        b.setTextColor(done ? 0xFFA88A90 : Color.WHITE);
+        b.setBackground(round(done ? 0xFFF1E4E7 : PINK, 16));
+        if (h != null) h.setVisibility(done ? View.GONE : View.VISIBLE);
+    }
+
     private void paint() {
         if (status == null) return;
+        mark(bKey, hKey, !Store.key(this).isEmpty() && Store.sp(this).getInt("lastResult", -1) != Store.BAD_KEY, "Save key", "Key saved");
+        mark(bSms, hSms, hasSms(), "Allow reading bank SMS", "SMS allowed");
+        mark(bNote, hNote, noteOk(), "Allow notifications", "Notifications allowed");
+        mark(bBat, hBat, batteryFree(), "Allow running in background", "Runs in the background");
+        mark(bAuto, hAuto, autoOk(), "Turn on Auto-start", "Auto-start is on");
         boolean key = !Store.key(this).isEmpty(), sms = hasSms();
         int q = Store.queued(this), res = Store.sp(this).getInt("lastResult", -1);
         long last = Store.sp(this).getLong("lastSent", 0);
         StringBuilder s = new StringBuilder();
         s.append(key ? "✓ Connected to Norie" : "✗ No key yet — step 1").append('\n');
         s.append(sms ? "✓ SMS allowed" : "✗ SMS not allowed — step 2").append('\n');
-        s.append(batteryFree() ? "✓ Runs in the background" : "⚠ Battery saver can stop it — step 3").append('\n');
+        s.append(noteOk() ? "" : "⚠ Notifications off — step 3\n");
+        s.append(batteryFree() ? "✓ Runs in the background" : "⚠ Battery saver can stop it — step 4").append('\n');
+        if (!autoOk()) s.append("⚠ Auto-start not confirmed — step 4\n");
         s.append(q == 0 ? "✓ Nothing waiting" : "⏳ " + q + " message" + (q == 1 ? "" : "s") + " waiting for internet").append('\n');
         if (res == Store.BAD_KEY) s.append("✗ Norie did not accept the key — copy it again\n");
         s.append(last > 0 ? "Last sent " + DateUtils.getRelativeTimeSpanString(last) : "Nothing sent yet");
@@ -246,6 +321,16 @@ public class MainActivity extends Activity {
         TextView v = text(t, 13, PINK, true);
         v.setAllCaps(true);
         v.setPadding(0, dp(22), 0, dp(8));
+        return v;
+    }
+
+    private TextView help(String t) {
+        TextView v = text(t, 13, 0xFFB5475B, false);
+        v.setPadding(dp(12), dp(10), dp(12), dp(10));
+        v.setBackground(round(0x14F4687F, 12));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(6);
+        v.setLayoutParams(lp);
         return v;
     }
 
