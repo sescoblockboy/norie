@@ -3,6 +3,9 @@ package et.norie.sms;
 import android.Manifest;
 import android.app.Activity;
 import android.content.ClipboardManager;
+import android.content.ComponentName;
+import android.os.Build;
+import android.os.PowerManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -79,12 +82,12 @@ public class MainActivity extends Activity {
         col.addView(button("Allow reading bank SMS", true, v -> askSms()));
         col.addView(small("If Android says “Restricted setting”: open App info → ⋮ (top right) → Allow restricted settings, then try again."));
 
-        col.addView(label("3. Keep it running"));
-        col.addView(button("Don’t let battery saver stop it", false, v -> {
-            try { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }
-            catch (Exception e) { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
-        }));
-        col.addView(small("Find “Norie SMS” and choose “Don’t optimize” / “Unrestricted”."));
+        col.addView(label("3. Keep it running in the background"));
+        col.addView(button("Allow running in background", true, v -> askBattery()));
+        col.addView(small("Tap “Allow”. This stops battery saver from closing Norie SMS."));
+        col.addView(button("Turn on Auto-start", false, v -> openAutoStart()));
+        col.addView(small(autoStartTip()));
+        col.addView(small("Don’t swipe Norie SMS away from recent apps. You can lock it there: open recent apps, hold Norie SMS, tap the lock."));
 
         col.addView(label("Tools"));
         col.addView(button("Send waiting messages now", false, v -> sendNow()));
@@ -100,6 +103,68 @@ public class MainActivity extends Activity {
         setContentView(sv);
         handleLink(getIntent());
         UploadJob.schedulePeriodic(this);
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 8);
+        WatchService.start(this);
+    }
+
+    private boolean batteryFree() {
+        PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+        return pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
+    }
+
+    private void askBattery() {
+        if (batteryFree()) { toast("Already allowed ✓"); return; }
+        try { startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()))); }
+        catch (Exception e) {
+            try { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }
+            catch (Exception e2) { appInfo(); }
+        }
+    }
+
+    private void appInfo() {
+        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+    }
+
+    private static final String[][] AUTO = {
+        {"com.transsion.phonemaster", "com.cyin.himgr.autostart.AutoStartActivity"},          // Tecno, Infinix, itel
+        {"com.transsion.phonemanager", "com.cyin.himgr.autostart.AutoStartActivity"},
+        {"com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"}, // Xiaomi, Redmi, POCO
+        {"com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"}, // Oppo, Realme
+        {"com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"},
+        {"com.oplus.safecenter", "com.oplus.safecenter.permission.startup.StartupAppListActivity"},
+        {"com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"}, // Vivo
+        {"com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"}, // Huawei
+        {"com.samsung.android.lool", "com.samsung.android.sm.battery.ui.BatteryActivity"},     // Samsung
+    };
+
+    private void openAutoStart() {
+        for (String[] a : AUTO) {
+            try {
+                Intent i = new Intent().setComponent(new ComponentName(a[0], a[1])).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                if (getPackageManager().resolveActivity(i, 0) == null) continue;
+                startActivity(i);
+                toast("Find Norie SMS and turn it on");
+                return;
+            } catch (Exception ignored) {}
+        }
+        appInfo();
+        toast("Open Battery and choose Unrestricted");
+    }
+
+    private String autoStartTip() {
+        String m = Build.MANUFACTURER == null ? "" : Build.MANUFACTURER.toLowerCase();
+        if (m.contains("tecno") || m.contains("infinix") || m.contains("itel"))
+            return "Phone Master → Auto-start → turn on Norie SMS. Also Settings → Battery → App launch → Norie SMS → Manage manually, all on.";
+        if (m.contains("xiaomi") || m.contains("redmi") || m.contains("poco"))
+            return "Turn on Autostart for Norie SMS. Then App info → Battery saver → No restrictions.";
+        if (m.contains("samsung"))
+            return "Battery → Background usage limits → make sure Norie SMS is not in “Sleeping apps”. Set App info → Battery → Unrestricted.";
+        if (m.contains("oppo") || m.contains("realme") || m.contains("oneplus"))
+            return "Turn on Auto launch for Norie SMS, and App info → Battery → Allow background activity.";
+        if (m.contains("huawei") || m.contains("honor"))
+            return "App launch → Norie SMS → Manage manually, turn everything on.";
+        return "If your phone has an Auto-start or App launch setting, turn it on for Norie SMS.";
     }
 
     @Override
@@ -134,7 +199,7 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
-        if (hasSms()) { toast("SMS allowed ✓"); new Thread(() -> { Inbox.scan(getApplicationContext(), 3); ui.post(this::sendNow); }).start(); }
+        if (hasSms()) { WatchService.start(this); toast("SMS allowed ✓"); new Thread(() -> { Inbox.scan(getApplicationContext(), 3); ui.post(this::sendNow); }).start(); }
         paint();
     }
 
@@ -157,6 +222,7 @@ public class MainActivity extends Activity {
         StringBuilder s = new StringBuilder();
         s.append(key ? "✓ Connected to Norie" : "✗ No key yet — step 1").append('\n');
         s.append(sms ? "✓ SMS allowed" : "✗ SMS not allowed — step 2").append('\n');
+        s.append(batteryFree() ? "✓ Runs in the background" : "⚠ Battery saver can stop it — step 3").append('\n');
         s.append(q == 0 ? "✓ Nothing waiting" : "⏳ " + q + " message" + (q == 1 ? "" : "s") + " waiting for internet").append('\n');
         if (res == Store.BAD_KEY) s.append("✗ Norie did not accept the key — copy it again\n");
         s.append(last > 0 ? "Last sent " + DateUtils.getRelativeTimeSpanString(last) : "Nothing sent yet");

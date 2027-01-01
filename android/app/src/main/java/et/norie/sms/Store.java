@@ -89,7 +89,13 @@ final class Store {
     }
 
     /** Sends everything that is waiting. Network work: never call on the main thread. */
+    private static final Object SENDING = new Object();
+
     static int upload(Context c) {
+        synchronized (SENDING) { return uploadNow(c); }
+    }
+
+    private static int uploadNow(Context c) {
         String key = key(c);
         if (key.isEmpty()) return NO_KEY;
         JSONArray q;

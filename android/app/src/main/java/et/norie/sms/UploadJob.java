@@ -19,6 +19,7 @@ public class UploadJob extends JobService {
     @Override
     public boolean onStartJob(JobParameters p) {
         final Context c = getApplicationContext();
+        WatchService.start(c);   // bring the watcher back if the phone stopped it
         new Thread(() -> {
             boolean retry = false;
             try {

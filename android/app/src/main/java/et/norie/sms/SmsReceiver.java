@@ -32,6 +32,15 @@ public class SmsReceiver extends BroadcastReceiver {
             Long ts = when.get(e.getKey());
             if (Store.enqueue(c, e.getKey(), e.getValue().toString(), ts == null || ts <= 0 ? System.currentTimeMillis() : ts)) any = true;
         }
-        if (any) UploadJob.sendSoon(c);
+        WatchService.start(c);
+        if (!any) return;
+        // send right away (Android gives a receiver ~10 s); if that fails, the job sends it when online
+        final PendingResult pr = goAsync();
+        final Context app = c.getApplicationContext();
+        new Thread(() -> {
+            try { if (Store.upload(app) != Store.OK) UploadJob.sendSoon(app); }
+            catch (Throwable t) { UploadJob.sendSoon(app); }
+            finally { pr.finish(); }
+        }).start();
     }
 }
